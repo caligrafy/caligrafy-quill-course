@@ -1,12 +1,13 @@
-# Lesson 02 - Build once, seen three ways
+# Lesson 02. Build once, seen three ways
 
 **In this lesson** you open the Tasks example that quickstart added, read the one small class that adds a task, and
-use it three ways: from the web page, from another program over REST, and from an AI agent over MCP. You see the same
+use it in three ways, from the web page, from another program over REST, and from an AI agent over MCP. You see the same
 rule give the same message everywhere. Then you remove the example, so that the project is ready for Bookshelf.
 
-**Before you start:** tag `lesson-01`; the containers run (`docker compose ps` shows three containers `Up`).
+**Before you start.** You need the tag `lesson-01`, and the containers must run (`docker compose ps` shows three
+containers `Up`).
 
-**Time:** 40 to 60 minutes.
+**Time.** 40 to 60 minutes.
 
 ---
 
@@ -15,12 +16,12 @@ rule give the same message everywhere. Then you remove the example, so that the 
 ### The capability `create_task`
 
 A **capability** is one thing the application can do, written once as a small PHP class in `application/services/`.
-The Tasks example has five: `list_tasks`, `get_task`, `create_task`, `update_task`, `delete_task`. Each class says four
-things:
+The Tasks example has five of them, `list_tasks`, `get_task`, `create_task`, `update_task` and `delete_task`. Each
+class says four things:
 
 | What | Where in the class | In `create_task` |
 |---|---|---|
-| its name and what it does | the `#[Capability(...)]` line above the class (an **attribute**: a label PHP reads) | `name: 'create_task'`, `description: 'Adds a task...'` |
+| its name and what it does | the `#[Capability(...)]` line above the class (an **attribute**, which is a label PHP reads) | `name: 'create_task'`, `description: 'Adds a task...'` |
 | who may use it | the same line | `scope: 'tasks:write'`, `public: true` (anyone, for now) |
 | the inputs it accepts, and their rules | `$rules` | `title` required, at most 200 characters |
 | what it does | `handle()` | saves the task in the `tasks` table and returns it |
@@ -33,30 +34,30 @@ experience use it.
 | Experience | Who uses it | How it reaches `create_task` |
 |---|---|---|
 | Web page `/tasks` | people in a browser | the page's JavaScript calls `createTask()` from the generated client `public/js/capabilities.js` |
-| **REST API** `POST /api/tasks` | other programs | a **route** in `web.php`: `Route::capability('POST', '/api/tasks', 'create_task')` |
+| **REST API** `POST /api/tasks` | other programs | a **route** in `web.php`, `Route::capability('POST', '/api/tasks', 'create_task')` |
 | **MCP** `/mcp` | AI agents (Claude Code, Cursor) | the tool `create_task` (`Route::mcp('/mcp')`, added by quickstart) |
 
-- **REST API**: a way for programs to talk to your application with web requests. They send and receive **JSON** (data
-  written like `{"title": "Read lesson 02"}`) instead of HTML pages.
-- **HTTP status code**: the number every answer starts with: `200` OK, `201` created, `422` invalid inputs, `404` not
-  found, `401` not signed in.
-- **MCP** (Model Context Protocol): the standard way AI agents discover and call **tools**. Caligrafy turns every
+- A **REST API** is a way for programs to talk to your application with web requests. They send and receive **JSON**
+  (data written like `{"title": "Read lesson 02"}`) instead of HTML pages.
+- An **HTTP status code** is the number every answer starts with, such as `200` OK, `201` created, `422` invalid
+  inputs, `404` not found and `401` not signed in.
+- **MCP** (Model Context Protocol) is the standard way AI agents discover and call **tools**. Caligrafy turns every
   capability into a tool, with its description and input rules.
-- **Personal access token**: a secret key that a program or an agent sends with every request
-  (`Authorization: Bearer <token>`). Agents need one; you create it with `caligrafer.php token create`.
-- **Audit log**: a record of the calls (when, through which experience, who, which capability, the result).
+- A **personal access token** is a secret key that a program or an agent sends with every request
+  (`Authorization: Bearer <token>`). Agents need one, and you create it with `caligrafer.php token create`.
+- The **audit log** is a record of the calls (when, through which experience, who, which capability, the result).
 
-Whatever the experience, every call goes through the same steps: find the capability, check who calls, check the
-inputs against `$rules`, run `handle()`, record it in the audit log. So **an empty title gets the same message
-everywhere**.
+Whatever the experience, every call goes through the same steps. Caligrafy finds the capability, checks who calls,
+checks the inputs against `$rules`, runs `handle()` and records the call in the audit log. So **an empty title gets the
+same message everywhere**.
 
 ---
 
 ## Steps
 
-### Step 1 - Read the capability
+### Step 1. Read the capability
 
-Open `application/services/Tasks/CreateTask.php` in your editor. Do not change it. It contains:
+Open `application/services/Tasks/CreateTask.php` in your editor. Do not change it. It contains this class:
 
 ```php
 <?php
@@ -84,28 +85,28 @@ class CreateTask extends Service
 }
 ```
 
-Line by line:
-- `#[Capability(...)]`: the name `create_task`, the `description` (AI agents read it to decide when to use the tool),
-  the `scope` `tasks:write` (the permission a token needs; lesson 07), and `public: true` (anyone may call it: fine for
-  a demo, closed before going live in lesson 11).
-- `$rules`: `title` is `required` and at most 200 characters (`max_len,200`); `notes` is optional. Only the inputs named
-  in `$rules` ever reach `handle()`.
-- `$filters`: `trim` removes spaces at both ends before the rules run, so a title of only spaces counts as empty.
-- `$descriptions`: one sentence per input, for agents and for the generated client.
-- `handle()`: runs only when the rules pass. It saves a row and returns it. (The example writes it with a model
-  method; Bookshelf uses the query builder from lesson 04.)
+Here is what each part does:
+- `#[Capability(...)]` gives the name `create_task`, the `description` (AI agents read it to decide when to use the
+  tool), the `scope` `tasks:write` (the permission a token needs, lesson 07), and `public: true`. That last one means
+  anyone may call it, which is fine for a demo and is closed before going live in lesson 11.
+- `$rules` says that `title` is `required` and at most 200 characters (`max_len,200`), and that `notes` is optional.
+  Only the inputs named in `$rules` ever reach `handle()`.
+- In `$filters`, `trim` removes spaces at both ends before the rules run, so a title of only spaces counts as empty.
+- `$descriptions` gives one sentence per input, for agents and for the generated client.
+- `handle()` runs only when the rules pass. It saves a row and returns it. (The example writes it with a model
+  method, while Bookshelf uses the query builder from lesson 04.)
 
-There is no `echo`, no HTML, no HTTP code here: only the rule and the work.
+There is no `echo`, no HTML and no HTTP code here, only the rule and the work.
 
-### Step 2 - Experience 1: the web page
+### Step 2. Experience 1, the web page
 
 Open http://localhost:8080/tasks.
 
-1. Leave *Task* empty and click *Add task*: under the form, in red, **`The Title field is required`**.
+1. Leave *Task* empty and click *Add task*. Under the form, in red, you see **`The Title field is required`**.
 
-That message is not written in the page: it came from the `$rules` of `create_task`. Keep this page open.
+That message is not written in the page. It came from the `$rules` of `create_task`. Keep this page open.
 
-### Step 3 - Experience 2: the REST API
+### Step 3. Experience 2, the REST API
 
 In a terminal (in the `bookshelf` folder), send an empty title, the same mistake as on the page.
 `-w ' [%{http_code}]\n'` prints the status code after the answer:
@@ -116,16 +117,16 @@ Expected:
 ```text
 {"error":{"code":"invalid","message":"Some of the inputs are invalid","fields":{"title":"The Title field is required"}}} [422]
 ```
-**The same message as on the page.** Now a valid one:
+**The same message as on the page.** Now send a valid one:
 ```bash
 curl -s -X POST -H "Accept: application/json" -H "Content-Type: application/json" -d '{"title": "Read lesson 02"}' -w ' [%{http_code}]\n' http://localhost:8080/api/tasks
 ```
-Expected (the `id` is the next free number: 1 if you added no task on the page; your dates differ):
+Expected (the `id` is the next free number, 1 if you added no task on the page, and your dates differ):
 ```text
 {"data":{"id":1,"title":"Read lesson 02","notes":"","done":0,"created_at":"2026-11-07 23:16:26","modified_at":"2026-11-07 23:16:26"}} [201]
 ```
-Look at the open page: within a few seconds the new task appears, without reloading (the page asks `list_tasks` every
-few seconds).
+Look at the open page. Within a few seconds the new task appears without reloading, because the page asks `list_tasks`
+every few seconds.
 
 > **If it doesn't work**
 >
@@ -133,10 +134,10 @@ few seconds).
 > |---|---|---|
 > | `curl: (7) Failed to connect to localhost port 8080` | The server is stopped | `docker compose up -d dev-box` |
 > | An HTML page instead of JSON | `-H "Accept: application/json"` is missing | Copy the whole command |
-> | `"fields":{"title":...}` for a title you did send | The JSON is malformed (quotes changed by a word processor) | Type the command in the terminal; use straight quotes `'` and `"` |
-> | Windows PowerShell: `curl` options rejected | PowerShell's `curl` is another program | Run the course commands in the Ubuntu (WSL) terminal |
+> | `"fields":{"title":...}` for a title you did send | The JSON is malformed (quotes changed by a word processor) | Type the command in the terminal, and use straight quotes `'` and `"` |
+> | In Windows PowerShell, `curl` options are rejected | PowerShell's `curl` is another program | Run the course commands in the Ubuntu (WSL) terminal |
 
-### Step 4 - Create a token for the agent
+### Step 4. Create a token for the agent
 
 ```bash
 docker compose exec dev-box php caligrafer.php token create "my agent" --scopes "*"
@@ -150,14 +151,14 @@ Expected:
  It is shown only now: store it as a secret (Authorization: Bearer <token>).
 ```
 In place of `cq_...` you see the whole token. `--scopes "*"` gives it every scope. **Copy the token now** into a
-password manager or a file **outside** the project: it is shown only once, and lessons 04, 05 and 08 use it again.
-A token with every scope is for learning only: lesson 11 revokes it and gives your agent a narrower one.
-Never commit it, never paste it into a chat.
+password manager or a file **outside** the project, because it is shown only once and lessons 04, 05 and 08 use it
+again. A token with every scope is for learning only, and lesson 11 revokes it and gives your agent a narrower one.
+Never commit it, and never paste it into a chat.
 
-### Step 5 - Experience 3: an AI agent
+### Step 5. Experience 3, an AI agent
 
-Put the token in a variable of this terminal, without showing it on screen: run the first line, paste the token,
-press Enter. The second line prints its length, not the token: it must not be `0`.
+Put the token in a variable of this terminal, without showing it on screen. Run the first line, paste the token and
+press Enter. The second line prints its length, not the token, and it must not be `0`.
 ```bash
 read -rs TOKEN
 echo ${#TOKEN}
@@ -166,8 +167,8 @@ Ask the MCP endpoint which tools your token sees:
 ```bash
 curl -s -X POST -H "Content-Type: application/json" -H "Accept: application/json" -H "Authorization: Bearer $TOKEN" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp | grep -o '"name":"[a-z_]*"'
 ```
-Expected, ten tools: the five of Tasks and the five of the framework's user accounts (only an administrator may use
-those: lesson 11).
+Expected, ten tools. Five are the tools of Tasks, and five belong to the framework's user accounts, which only an
+administrator may use (lesson 11).
 ```text
 "name":"create_task"
 "name":"delete_task"
@@ -189,13 +190,13 @@ Expected: a tool error, `"isError":true`, whose text is the same refusal:
 {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"{\"error\":{\"code\":\"invalid\",\"message\":\"Some of the inputs are invalid\",\"fields\":{\"title\":\"The Title field is required\"}}}"}],"isError":true}}
 ```
 
-**With Claude Code** (installed in lesson 00), connect it to your application (replace `cq_...` with your token):
+**With Claude Code** (installed in lesson 00), connect it to your application, replacing `cq_...` with your token:
 ```bash
 claude mcp add --transport http bookshelf http://localhost:8080/mcp --header "Authorization: Bearer cq_..."
 claude mcp list
 ```
 Expected: a line with `bookshelf`, its address and `Connected`. Start `claude` in the `bookshelf` folder and ask
-`Add a task to read lesson 04.` Claude asks your permission to use the tool `create_task` the first time: approve it,
+`Add a task to read lesson 04.` Claude asks your permission to use the tool `create_task` the first time. Approve it,
 and the task appears on the open page. With **Cursor**, put the same address and header in the global
 `~/.cursor/mcp.json`, never in the project (`git add -A` would commit the token):
 ```json
@@ -209,11 +210,11 @@ and the task appears on the open page. With **Cursor**, put the same address and
 > | What you see | Cause | Fix |
 > |---|---|---|
 > | `Unauthorized: send Authorization: Bearer <personal access token>` | `$TOKEN` is empty (a new terminal window) or mistyped | `read -rs TOKEN` again and paste the whole `cq_...` value |
-> | `claude mcp list` shows `bookshelf` as failed | Wrong address, server stopped, or the token was cut when pasted | `docker compose ps`; `claude mcp remove bookshelf`, then `claude mcp add ...` again with the whole token |
+> | `claude mcp list` shows `bookshelf` as failed | Wrong address, server stopped, or the token was cut when pasted | Run `docker compose ps`, then `claude mcp remove bookshelf`, then `claude mcp add ...` again with the whole token |
 > | Claude does not know the tool | Claude Code was already open, or started in another folder | Quit Claude Code and start `claude` again in the `bookshelf` folder (`/mcp` shows the connected servers) |
-> | You lost the token | It is shown only once | Create another one: `token create "my agent 2" --scopes "*"` |
+> | You lost the token | It is shown only once | Create another one with `token create "my agent 2" --scopes "*"` |
 
-### Step 6 - Read the audit log
+### Step 6. Read the audit log
 
 ```bash
 docker compose exec dev-box php caligrafer.php audit --limit 3
@@ -224,11 +225,11 @@ Expected (your times differ):
  2026-11-07 23:16:26  rest  guest  -            create_task                  ok
  2026-11-07 23:16:25  rest  guest  -            create_task                  invalid  Some of the inputs are invalid
 ```
-The columns: time, experience (`rest`, `mcp`...), who (`guest` = nobody signed in, `token 1` = your token #1),
-capability, result, message. Every change and every refusal is recorded, whatever the experience. (Times are in the
+The columns are the time, the experience (`rest`, `mcp`...), who called (`guest` = nobody signed in, `token 1` = your
+token #1), the capability, the result and the message. Every change and every refusal is recorded, whatever the experience. (Times are in the
 time zone of `SERVER_TIMEZONE` in `.env`, New York by default.)
 
-### Step 7 - Remove the example
+### Step 7. Remove the example
 
 The course builds Bookshelf, not Tasks. Remove the 9 example files and the client generated for them:
 ```bash
@@ -333,16 +334,16 @@ Drop the `tasks` table:
 ```bash
 docker compose exec mysql mysql -uroot -proot caligrafy -e "DROP TABLE tasks"
 ```
-Expected: only `mysql: [Warning] Using a password on the command line interface can be insecure.` (harmless: it is the
-development password).
+Expected: only `mysql: [Warning] Using a password on the command line interface can be insecure.` This is harmless,
+because it is the development password.
 
 Check that the page is gone and only the framework's capabilities are left:
 ```bash
 curl -s -w ' [%{http_code}]\n' http://localhost:8080/tasks
 docker compose exec dev-box php caligrafer.php capabilities
 ```
-Expected: `[ERROR 1005] Page Not Found [404]`, then 15 lines, the framework's own capabilities, there in every
-project: the user accounts (`delete_user`, `get_user`, `list_users`, `register_user`, `update_user`), the
+Expected: `[ERROR 1005] Page Not Found [404]`, then 15 lines. They are the framework's own capabilities, which are in
+every project, for the user accounts (`delete_user`, `get_user`, `list_users`, `register_user`, `update_user`), the
 notifications (`notify_*`) and the background jobs (`queue_work`). None of them is about tasks.
 
 > **If it doesn't work**
@@ -362,17 +363,17 @@ notifications (`notify_*`) and the background jobs (`queue_work`). None of them 
 - [ ] `web.php` still has `Route::capabilities('/capabilities');`, `Route::mcp('/mcp');`, `Route::notifications();`
       and `Route::run();`, and no line that mentions tasks.
 - [ ] `application/services/` holds only `Users`, and `public/js/` has no `tasks.js` and no `capabilities.js`.
-- [ ] `capabilities` lists 15 capabilities, and `/tasks` answers 404.
+- [ ] `capabilities` lists 38 capabilities, and `/tasks` answers 404.
 
 ## With Claude
 
-Do steps 1 to 6 yourself: they are the point of the lesson. Claude can explain and clean up. In the `bookshelf`
+Do steps 1 to 6 yourself, because they are the point of the lesson. Claude can explain and clean up. In the `bookshelf`
 folder, start `claude` and ask:
 ```text
 Explain application/services/Tasks/CreateTask.php line by line for a beginner, and show which lines of
 application/config/routing/web.php serve it over REST and MCP. Do not change any file.
 ```
-Then:
+Then ask it to clean up:
 ```text
 Remove the Tasks example of quickstart: delete application/services/Tasks, application/models/Tasks,
 application/views/Tasks, public/js/tasks.js and public/js/capabilities.js; in application/config/routing/web.php delete
@@ -383,7 +384,7 @@ only the "// TASKS EXAMPLE" comment, the 6 routes below it and the empty line af
 **Check** before you accept:
 - [ ] Claude listed what it would delete and waited for your OK.
 - [ ] `web.php` is identical to the File block of step 7 (`diff` it with the checkpoint).
-- [ ] Claude dropped only `tasks`: no `caligrafy_*` framework table (your token lives in `caligrafy_tokens`).
+- [ ] Claude dropped only `tasks` and no `caligrafy_*` framework table (your token lives in `caligrafy_tokens`).
 - [ ] Claude did not print your token or the contents of `.env`.
 
 ---
@@ -395,7 +396,7 @@ git add -A
 git commit -m "Lesson 02: the Tasks example tried and removed"
 git tag lesson-02
 ```
-Reference: [`checkpoints/lesson-02`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-02)
+The reference is [`checkpoints/lesson-02`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-02)
 (`web.php` without the Tasks routes).
 
 ## Quiz
@@ -407,14 +408,14 @@ Reference: [`checkpoints/lesson-02`](https://github.com/caligrafy/caligrafy-quil
 
 <details><summary>Show the solution</summary>
 
-1. Nowhere by hand: it comes from the rule `'title' => 'required|...'` in `$rules` of `CreateTask.php`. Every
+1. It is written nowhere by hand. It comes from the rule `'title' => 'required|...'` in `$rules` of `CreateTask.php`. Every
    experience calls the same capability, and every call checks the inputs against `$rules` before `handle()`.
 2. `Route::capability('POST', '/api/tasks', 'create_task');`
-3. Anyone who has it can use your application as far as its scopes allow (`*`: everything). If you lose it, create a
+3. Anyone who has it can use your application as far as its scopes allow (`*` means everything). If you lose it, create a
    new one with `token create` and revoke the old one with `token revoke <id>` (lesson 07).
-4. Anyone, signed in or not, with or without a token, may call it. Fine for a demo on your computer; before going live
-   you remove it so that only signed-in people or tokens with the scope may write (lesson 11).
+4. Anyone, signed in or not, with or without a token, may call it. That is fine for a demo on your computer. Before
+   going live you remove it so that only signed-in people or tokens with the scope may write (lesson 11).
 </details>
 
 ---
-Previous: [Lesson 01 - Your project in one command](01-Your-Project-in-One-Command) · Next: [Lesson 03 - Your data: tables and models](03-Your-Data)
+**Previous.** [Lesson 01. Your project in one command](01-Your-Project-in-One-Command) · **Next.** [Lesson 03. Your data, tables and models](03-Your-Data)

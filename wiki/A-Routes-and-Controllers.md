@@ -1,4 +1,4 @@
-# Appendix A - Routes and controllers by hand
+# Appendix A. Routes and controllers by hand
 
 **In this appendix** you look under the hood of the routes of the lessons, and at the way applications were written
 before every request could be declared. You write routes that answer with a function, the feed of lesson 16 again as a
@@ -6,15 +6,15 @@ controller that calls a capability with `$this->call()`, and a classic controlle
 JSON route. Then you compare them with capabilities, and see what the one-line routes (`Route::page`, `Route::form`,
 `Route::auth`, `Route::download`, `Route::action`) do for you.
 
-> **This is the older way, not the course's way.** Since Caligrafy Quill 2.21 an application needs no controller: every
+> **This is the older way, not the course's way.** Since Caligrafy Quill 2.21 an application needs no controller. Every
 > request is one line of `web.php` on a capability, and what a page or a form cannot say is a `Route::action` (lesson
 > 16). Controllers still work, and existing ones can stay. Read this appendix to understand a project that has them, and
 > to move one to a declaration. Do not start a new one.
 
-**Before you start:** this appendix is optional. Do it any time after lesson 16; its checkpoint is built on
-`lesson-16`. The containers run (`docker compose ps`).
+**Before you start.** This appendix is optional. Do it any time after lesson 16, because its checkpoint is built on
+`lesson-16`. Check that the containers run (`docker compose ps`).
 
-**Time:** 45 minutes.
+**Time.** 45 minutes.
 
 ---
 
@@ -30,14 +30,14 @@ Route::get('/about', function () { echo '...'; });
 //     └─ the HTTP method: get, post, put or delete
 ```
 
-**Closure.** `function () { ... }` without a name, written where it is used. Fine for a tiny text answer. Never write
-data in one: a closure has no permission rules, no audit and no CSRF check for JSON calls.
+**Closure.** A closure is `function () { ... }` without a name, written where it is used. It is fine for a tiny text
+answer. Never write data in one, because a closure has no permission rules, no audit and no CSRF check for JSON calls.
 
 **Route variable.** `{name}` in `/hello/{name}` matches any value in that position. A closure reads it with
 `request()->fetch('name')`, a controller with `$this->request->fetch('name')`.
 
 **The three rules of routing:**
-1. `Route::run();` is the last line inside the `try { }` of `web.php`: the `Route::...` lines only declare routes, and
+1. `Route::run();` is the last line inside the `try { }` of `web.php`. The `Route::...` lines only declare routes, and
    a route declared after `Route::run()` is never used.
 2. **The first route that matches wins.** A route matches when the method is the same and the path has the same number
    of segments (`/authors/2` has two). So `/authors/new` goes before `/authors/{id}` (Appendix B).
@@ -45,14 +45,14 @@ data in one: a closure has no permission rules, no audit and no CSRF check for J
    (`[ERROR 1000] Invalid Http Request Method: this address answers GET`).
 
 **Controller and action.** A controller is a class that extends `Caligrafy\Controller`; each public method that
-answers a route is an **action**. The route names both: `'Bookshelf\\FeedController@books'` (namespace, class, `@`,
+answers a route is an **action**. The route names both, as in `'Bookshelf\\FeedController@books'` (namespace, class, `@`,
 action; in a single-quoted PHP string the backslash is written twice). Caligrafy finds each class of `application/` by
 its name, so `namespace Bookshelf;` keeps it apart from a class of the same name elsewhere. Never name an action like a
 method of `Controller` (`find`, `save`, `delete`, `all`, `search`, `check`, `validate`, `filter`, `view`, `api`, `call`,
 `associate`, `table`).
 
 **`$this->call('list_books', $input)`** calls a capability as the visitor (the session's user, or nobody) through the
-web channel: the same checks of the caller, rules and audit as the pages, REST and agents. Without `$input`, the inputs
+web channel. It runs the same checks of the caller, rules and audit as the pages, REST and agents. Without `$input`, the inputs
 are the route variables and the request's fields. A refusal is a `Caligrafy\ServiceError` (`$e->kind`, `$e->fields`).
 
 **The classic helpers.** `$this->associate('Author', 'authors')` names the model and table of the next calls;
@@ -61,7 +61,7 @@ are the route variables and the request's fields. A refusal is a `Caligrafy\Serv
 
 **Controller routes and API calls.** A request with `Accept: application/json` is an **API call**. For a controller
 route, Caligrafy then requires the page's CSRF token in `X-CSRF-Token` (a page of the app, with the session), or a
-token with the scope `*`: scopes such as `books:read` mean nothing to a controller. A browser opening the address gets
+token with the scope `*`. Scopes such as `books:read` mean nothing to a controller. A browser opening the address gets
 the answer without a token.
 
 ---
@@ -70,12 +70,12 @@ the answer without a token.
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - Two closure routes, a feed and the classic routes
+### Step 1. Two closure routes, a feed and the classic routes
 
 In `application/config/routing/web.php`, add the `// APPENDIX A` block above `// MUST NOT BE REMOVED`. The file is
 then:
 
-**File `application/config/routing/web.php`** (the `// APPENDIX A` block: two closures and three controller routes):
+**File `application/config/routing/web.php`** (the `// APPENDIX A` block, with two closures and three controller routes):
 
 ```php
 <?php
@@ -194,12 +194,13 @@ Bookshelf: a small catalog of the books we love.
 Hello Ursula!
 Hello &lt;script&gt;!
 ```
-`sanitize()` turns `<`, `>`, `&` and quotes into HTML entities: an address with a `<script>` shows text instead of
+`sanitize()` turns `<`, `>`, `&` and quotes into HTML entities, so an address with a `<script>` shows text instead of
 running it. Always escape what comes from an address or a form before you print it (Pug does it for you).
 
-### Step 2 - The older way of the feed: a controller that calls a capability
+### Step 2. The older way of the feed, a controller that calls a capability
 
-Lesson 16 declared the feed: `Route::action('/feed', 'books_feed')`. The same answer, as a controller:
+Lesson 16 declared the feed with `Route::action('/feed', 'books_feed')`. Here is the same answer, written as a
+controller:
 
 **File `application/controllers/Bookshelf/FeedController.php`** (an RSS feed from list_books):
 
@@ -245,14 +246,14 @@ Content-Type: application/rss+xml; charset=utf-8
 <rss version="2.0"><channel><title>Bookshelf</title><link>http://localhost:8080/books</link><description>The books we love</description><item><title>A Wizard of Earthsea</title><link>http://localhost:8080/books/1</link>
 ```
 The feed is the one `/feed` answers, with the books of `list_books`, sorted and paged by its rules. The difference is
-what you must remember: this class sets its own header and prints, it is not audited as a capability, and its address
+what you must remember. This class sets its own header and prints, it is not audited as a capability, and its address
 is only known to `web.php`. `books_feed` is declared like everything else, and tested with `$this->action()`.
 
-### Step 3 - Under the hood: the classic controller
+### Step 3. Under the hood, the classic controller
 
 Before capabilities, a controller read the tables itself. This one shows an author with their books, and a JSON list:
 
-**File `application/controllers/Bookshelf/AuthorController.php`** (the classic way: no capability):
+**File `application/controllers/Bookshelf/AuthorController.php`** (the classic way, with no capability):
 
 ```php
 <?php
@@ -288,7 +289,7 @@ class AuthorController extends Controller
 }
 ```
 
-**File `application/views/Bookshelf/author.pug`** (`$author` is a model and `$books` a list of models: their columns are read with `->`):
+**File `application/views/Bookshelf/author.pug`** (`$author` is a model and `$books` a list of models, so their columns are read with `->`):
 
 ```pug
 extends ../default/master/site
@@ -316,14 +317,14 @@ block content
                 a(href="{$home}books") All books
 ```
 
-Open http://localhost:8080/authors/2: "Octavia E. Butler", her bio, and her books (Bloodchild, Kindred, Parable of the
-Sower) linked to their pages. Then:
+Open http://localhost:8080/authors/2. It shows "Octavia E. Butler", her bio, and her books (Bloodchild, Kindred,
+Parable of the Sower) linked to their pages. Then run:
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/authors/99
 ```
-Expected: `404`, and in a browser the Not found page with `There is no such author.`
+You should see `404`, and in a browser the Not found page with `There is no such author.`
 
-The JSON route, as a program:
+Now call the JSON route as a program would:
 ```bash
 curl -s -H "Accept: application/json" -w " [%{http_code}]\n" http://localhost:8080/v1/authors
 curl -s -H "Accept: application/json" -H "Authorization: Bearer $WRITER" -w " [%{http_code}]\n" http://localhost:8080/v1/authors
@@ -338,29 +339,29 @@ everything):
 ```bash
 docker compose exec dev-box php caligrafer.php token create "old style client" --scopes "*"
 ```
-`read -rs STAR`, paste it, then:
+Run `read -rs STAR`, paste it, then run:
 ```bash
 curl -s -H "Accept: application/json" -H "Authorization: Bearer $STAR" http://localhost:8080/v1/authors | head -c 120
 docker compose exec dev-box php caligrafer.php token revoke 7
 ```
-Expected: `{"authors":[{"table":"authors","id":3,"name":"Italo Calvino",...` (sorted by name), then
-` Token #7 revoked` (use the number `token create` printed). Compare with `GET /api/authors` (lesson 07): no `data`
-envelope, and each author has a `table` field: the classic `api()` output of a model.
+You should see `{"authors":[{"table":"authors","id":3,"name":"Italo Calvino",...` (sorted by name), then
+` Token #7 revoked` (use the number `token create` printed). Compare it with `GET /api/authors` (lesson 07). There is
+no `data` envelope, and each author has a `table` field, which is the classic `api()` output of a model.
 
-### Step 4 - See the rules for yourself
+### Step 4. See the rules for yourself
 
-- `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/does/not/exist` prints `404`: no route matched.
+- `curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8080/does/not/exist` prints `404`, because no route matched.
 - `curl -s -X DELETE -H "Accept: application/json" -w " [%{http_code}]\n" http://localhost:8080/about` prints
   `{"error":{"code":1000,"message":"Invalid Http Request Method: this address answers GET"}} [405]`.
-- Move `Route::run();` above the `// APPENDIX A` block, save and open http://localhost:8080/about:
-  `[ERROR 1005] Page Not Found` (rule 1). Move it back above the closing `}` of the `try`.
+- Move `Route::run();` above the `// APPENDIX A` block, save and open http://localhost:8080/about.
+  You see `[ERROR 1005] Page Not Found` (rule 1). Move it back above the closing `}` of the `try`.
 
 > **If it doesn't work**
 >
 > | What you see | Cause | Fix |
 > |---|---|---|
 > | `[ERROR 1005] Page Not Found` instead of your page | A typo in the path, another number of segments, or the route is below `Route::run();` | Compare with step 1 |
-> | `[ERROR 1001] Invalid Controller or Action` (404) | The route names a class or action that does not exist: `Bookshelf\\` missing, a typo, or no `namespace` line | Compare the route and the file |
+> | `[ERROR 1001] Invalid Controller or Action` (404) | The route names a class or action that does not exist, because `Bookshelf\\` is missing, there is a typo, or there is no `namespace` line | Compare the route and the file |
 > | `Cannot redeclare class Bookshelf\AuthorController` | A copy of the file is elsewhere in `application/` | Delete the copy |
 > | Apache's own `404 Not Found` for `/hello/a%2Fb` | Apache refuses an encoded `/` in a path | Do not put `/` in a route variable |
 > | `/classic/feed` is an HTML error page | `list_books` refused (a rule), or a PHP error | Call `list_books` with `curl` (lesson 04) and read the answer |
@@ -392,8 +393,8 @@ reads no model and holds no rule.
 - [ ] `Route::run();` is still the last line inside `try`; the name of `/hello/{name}` goes through `sanitize()`.
 - [ ] The checks of steps 1 and 2 give the same answers.
 
-If Claude writes the feed with `Book::...` in the controller, ask it to call `list_books`: the rules and the rights
-stay in one place. In a project of your own, ask for a `Route::action` instead of a controller.
+If Claude writes the feed with `Book::...` in the controller, ask it to call `list_books`, so that the rules and the
+rights stay in one place. In a project of your own, ask for a `Route::action` instead of a controller.
 
 ---
 
@@ -401,13 +402,13 @@ stay in one place. In a project of your own, ask for a `Route::action` instead o
 
 | | The classic `AuthorController` | A capability |
 |---|---|---|
-| The author page | yes | yes: one `Route::page` line with `data` (lesson 06), no controller |
+| The author page | yes | yes, with one `Route::page` line with `data` (lesson 06) and no controller |
 | REST | only `/v1/authors`, with a `*` token, no `data` envelope | any route, scoped tokens, `{"data"}` / `{"error"}` |
 | The JS clients | no function for it | yes, after `client` |
 | AI agents (MCP) | no tool | a tool with its description and schema |
 | Rules, permissions, audit | written again in each controller | written once; refusals and changes audited |
 
-`FeedController` sits between the two: its HTTP is its own, its data and rights come from `list_books`.
+`FeedController` sits between the two. Its HTTP is its own, and its data and rights come from `list_books`.
 
 ## Moving a controller to a declaration
 
@@ -419,7 +420,7 @@ stay in one place. In a project of your own, ask for a `Route::action` instead o
 | checks a confirmation field or a box | `same`, `accepted` on the `Route::form` |
 | redirects when someone is or is not signed in | `visitorsOnly`, `signedIn`, `comeBack` |
 | signs someone in after creating them | `signsIn` on the `Route::form` |
-| answers something else: a redirect that it decides, XML, a payment page, a sign-in between two sites | a capability with `webOnly: true` and `Route::action` |
+| answers something else, such as a redirect that it decides, XML, a payment page or a sign-in between two sites | a capability with `webOnly: true` and `Route::action` |
 | calls a capability with `$this->call()` | a web-only capability that calls `$this->capability()` |
 
 Each move is optional. Do one at a time, and run your tests after each.
@@ -445,8 +446,8 @@ git add -A
 git commit -m "Appendix A: routes and controllers by hand"
 git tag appendix-a
 ```
-Reference: [`checkpoints/appendix-a`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/appendix-a).
-Learn more: [2. Routing](https://github.com/caligrafy/caligrafy-quill/wiki/2.-Routing) and
+The reference is [`checkpoints/appendix-a`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/appendix-a).
+To learn more, read [2. Routing](https://github.com/caligrafy/caligrafy-quill/wiki/2.-Routing) and
 [8. Controllers](https://github.com/caligrafy/caligrafy-quill/wiki/8.-Controllers).
 
 ## Quiz
@@ -457,13 +458,13 @@ Learn more: [2. Routing](https://github.com/caligrafy/caligrafy-quill/wiki/2.-Ro
 
 <details><summary>Answers</summary>
 
-1. The Not found page of an author (404): `/authors/{id}` comes first and matches with `{id}` = `top`. Declare
+1. The Not found page of an author (404), because `/authors/{id}` comes first and matches with `{id}` = `top`. Declare
    `/authors/top` above it.
-2. `/v1/authors` is a controller route: an API call needs a token with `*`. `/api/authors` is the capability
+2. `/v1/authors` is a controller route, so an API call needs a token with `*`. `/api/authors` is the capability
    `list_authors`, which is public.
-3. No: a capability with `webOnly: true` that returns `Web::text($xml)->header(...)`, and one `Route::action`. An existing
-   controller keeps working and can stay; if it holds rules, move them to a capability it calls with `$this->call()`.
+3. No. Write a capability with `webOnly: true` that returns `Web::text($xml)->header(...)`, and one `Route::action`. An
+   existing controller keeps working and can stay. If it holds rules, move them to a capability it calls with `$this->call()`.
 </details>
 
 ---
-Previous: [Lesson 17 - The assistant](17-The-Assistant) · Next: [Appendix B - Classic forms](B-Classic-Forms)
+**Previous.** [Lesson 18. Bookshelf in the stores](18-Bookshelf-in-the-Stores) · **Next.** [Appendix B. Classic forms](B-Classic-Forms)

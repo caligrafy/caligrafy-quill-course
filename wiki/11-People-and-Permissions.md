@@ -1,100 +1,102 @@
-# Lesson 11 - People and permissions
+# Lesson 11. People and permissions
 
-**In this lesson** Bookshelf gets accounts and rules: everyone can still read the catalog, signed-in people can add and
-edit books, only administrators can delete them or see who has an account, and each program or agent gets a token
-with just the rights it needs. People sign in with their **email address**. One line of `web.php` (`Route::auth`) gives the sign-in pages and brings people back to
-the page they were on; a **join form**, one `Route::page` and one `Route::form`, creates the account and signs the new
-member in. You close the doors once, in three capabilities, and every experience obeys at once: the pages, REST, the
-agents, the finder and the SPA. The pages show only what the visitor may use.
+**In this lesson** Bookshelf gets accounts and rules. Everyone can still read the catalog. Signed-in people can add and
+edit books, and only administrators can delete them or see who has an account. Each program or agent gets a token with
+just the rights it needs. People sign in with their **email address**. One line of `web.php` (`Route::auth`) gives the
+sign-in pages and brings people back to the page they were on. A **join form**, made of one `Route::page` and one
+`Route::form`, creates the account and signs the new member in. You close the doors once, in three capabilities, and
+every experience obeys at once, whether it is the pages, REST, the agents, the finder or the SPA. The pages show only
+what the visitor may use.
 
-**Before you start:** lesson 10 is done (tag `lesson-10`), `docker compose ps` shows the 3 containers running, and you
+**Before you start.** Lesson 10 is done (tag `lesson-10`), `docker compose ps` shows the 3 containers running, and you
 have token #2 "reading partner" of lesson 07.
 
-**Time:** 60 to 75 minutes.
+**Time.** 60 to 75 minutes.
 
 ---
 
 ## New concepts
 
-**Authentication and authorization.** Authentication answers "who are you?": a person signs in with an email address
-and a password, a program sends a token. Authorization answers "may you do this?": only administrators delete books.
+**Authentication and authorization.** Authentication answers the question "who are you?". A person signs in with an
+email address and a password, and a program sends a token. Authorization answers the question "may you do this?". For
+example, only administrators delete books.
 
-**Session.** HTTP forgets everything between two requests. PHP keeps a **session** per browser, found again thanks to a
-cookie the browser sends with every request. When a person signs in, Caligrafy keeps the user in the session, under a
-**new** session id (an id someone saw before the sign-in is worthless after it), and a new CSRF token (lesson 06). It
-also notes how the person signed in, which lesson 16 uses.
+**Session.** HTTP forgets everything between two requests. PHP keeps a **session** per browser, and finds it again
+thanks to a cookie the browser sends with every request. When a person signs in, Caligrafy keeps the user in the
+session under a **new** session id, so an id someone saw before the sign-in is worthless after it. It also creates a
+new CSRF token (lesson 06), and notes how the person signed in, which lesson 16 uses.
 
 **`Route::auth`.** One line declares the addresses of the authentication module:
 
 | Address | What it does |
 |---|---|
-| `GET /login`, `POST /login` | the sign-in page and its form; after 5 wrong passwords for one account from one address in 15 minutes, that sign-in is refused until the 15 minutes end |
+| `GET /login`, `POST /login` | the sign-in page and its form. After 5 wrong passwords for one account from one address in 15 minutes, that sign-in is refused until the 15 minutes end |
 | `GET /logout`, `POST /logout` | signs out, then goes to `/` |
-| `GET /register`, `POST /register` | a ready-made sign-up page, whose form calls the framework capability `register_user` (permissions 0). Bookshelf has no use for it: `'register' => false` removes it |
+| `GET /register`, `POST /register` | a ready-made sign-up page, whose form calls the framework capability `register_user` (permissions 0). Bookshelf has no use for it, so `'register' => false` removes it |
 | `GET /notAuthorized` | the page (403) of a signed-in person whose level is too low |
 
-Options: `home` (where a person lands after signing in, default `/`), `register` (`false`: no sign-up page, and no link
-to it in the top bar or on the sign-in page), `messages` (what the pages say, such as `invalid` when a sign-in fails), and
-others listed in
-[Declarative routes](https://github.com/caligrafy/caligrafy-quill/wiki/Declarative-Routes). It needs
-`Auth::authentication('User', 'users')` above it: the model and the table of the people.
+`Route::auth` takes several options. `home` is where a person lands after signing in (`/` by default). `register` set
+to `false` removes the sign-up page, and the link to it in the top bar and on the sign-in page. `messages` sets what the
+pages say, such as `invalid` when a sign-in fails. The others are listed in
+[Declarative routes](https://github.com/caligrafy/caligrafy-quill/wiki/Declarative-Routes). `Route::auth` needs
+`Auth::authentication('User', 'users')` above it, which names the model and the table of the people.
 
 **Coming back after signing in.** `/login?return=/books/3` signs the person in, then goes to `/books/3` instead of
-`home`. Only a path of this site is accepted: `?return=https://elsewhere.example` is ignored, so nobody can use your
+`home`. Only a path of this site is accepted. `?return=https://elsewhere.example` is ignored, so nobody can use your
 sign-in page to send people to another site.
 
 **The users table and the permission level.** The table `users` has `id`, `username`, `passcode` (a one-way hash,
-never the password), `permissions` (0 for every new account), `created_at`, `modified_at`. The number in `permissions`
-is the person's **permission level**: 0 for a reader, 1 for an administrator.
+never the password), `permissions` (0 for every new account), `created_at` and `modified_at`. The number in
+`permissions` is the person's **permission level**, which is 0 for a reader and 1 for an administrator.
 
-**Signing in with an email.** The `users` table has no email column, and it needs none: the `username` column holds the
-address, in lower case, and every sign-in page, the session and `Auth::user()->username` keep working. The framework's
+**Signing in with an email.** The `users` table has no email column, and it needs none. The `username` column holds the
+address in lower case, and every sign-in page, the session and `Auth::user()->username` keep working. The framework's
 default is letters and digits, so four things change, all in files that initialize copied into your project:
 
 | What changes | Where | Why |
 |---|---|---|
-| the column: `username varchar(254)` | `application/models/Auth/create_db.sql` | an address can be 254 characters; the column had 100. The table does not exist yet, so the first version can say so; a table with data would need a migration (lesson 05) |
-| the rules: `required\|valid_email\|max_len,254`, and the filter `trim\|lower_case` | `CaligrafyRegisterUser.php` and `CaligrafyUpdateUser.php` in `application/services/Users/` | the old rule `alpha_numeric` refuses an `@`; in lower case, `Sam@Example.com` and `sam@example.com` are one account |
-| the forms: the label *Email*, `type='email'`, the field still named `username` | `join.pug` and `application/views/Auth/login.pug` | the sign-in reads the field `username`; `type='email'` gives phones the keyboard with `@` |
-| the words: `'messages' => ['invalid' => 'Invalid email or password']` | `Route::auth` in `web.php` | a failed sign-in should not talk about usernames |
+| the column, `username varchar(254)` | `application/models/Auth/create_db.sql` | an address can be 254 characters, and the column had 100. The table does not exist yet, so its first version can say so. A table with data would need a migration (lesson 05) |
+| the rules `required\|valid_email\|max_len,254`, and the filter `trim\|lower_case` | `CaligrafyRegisterUser.php` and `CaligrafyUpdateUser.php` in `application/services/Users/` | the old rule `alpha_numeric` refuses an `@`. In lower case, `Sam@Example.com` and `sam@example.com` are one account |
+| the forms, with the label *Email*, `type='email'` and the field still named `username` | `join.pug` and `application/views/Auth/login.pug` | the sign-in reads the field `username`, and `type='email'` gives phones the keyboard with `@` |
+| the words, `'messages' => ['invalid' => 'Invalid email or password']` | `Route::auth` in `web.php` | a failed sign-in should not talk about usernames |
 
-A message that a rule writes still says `The Username field ...`: the rule knows the field by its name.
+A message that a rule writes still says `The Username field ...`, because the rule knows the field by its name.
 
 `Route::auth` also has an option `identifier`, for a table with its own `email` column. It needs that column and your own
 sign-up capability, and Bookshelf needs neither.
 
-**Who may call a capability.** Three settings of `#[Capability]`:
+**Who may call a capability.** Three settings of `#[Capability]` decide it:
 
 | Setting | Meaning |
 |---|---|
-| `public: true` | anyone, even a visitor nobody knows; scope and level are not checked |
+| `public: true` | anyone, even a visitor nobody knows. Scope and level are not checked |
 | `scope: 'books:write'` | a **token** needs this scope (`books:write`, `books:*` or `*`) |
-| `level: 1` | a **person** needs `permissions` of 1 or more (default 0: any signed-in person) |
+| `level: 1` | a **person** needs `permissions` of 1 or more (the default, 0, means any signed-in person) |
 
-And who is calling:
+Caligrafy recognizes who is calling, and checks each caller differently:
 
 | Caller | Recognized by | Checked against |
 |---|---|---|
 | visitor | nothing | only `public` capabilities, else 401 `unauthenticated` |
 | person signed in | the session cookie | the `level` (people have every scope) |
-| **application token** (`token create ... --scopes ...`) | `Authorization: Bearer cq_...` | its **scopes only**: no person behind it, so no level |
+| **application token** (`token create ... --scopes ...`) | `Authorization: Bearer cq_...` | its **scopes only**, because no person stands behind it, so no level applies |
 | **token for a person** (`token create ... --user <id>`) | `Authorization: Bearer cq_...` | its scopes **and** the level of that person |
 
-Read the last two lines twice. A token with `books:write` and no `--user` can delete books; a token for reader1 can
-delete only once reader1 is an administrator. Give write scopes with care.
+Read the last two lines twice. A token with `books:write` and no `--user` can delete books, while a token for reader1
+can delete only once reader1 is an administrator. Give write scopes with care.
 
 **Pages for some people only.** `Route::page` takes four options:
 
 | Option | Who it stops | Where they go |
 |---|---|---|
 | `'signedIn' => true` | visitors | `/login` |
-| `'level' => 1` | visitors; people below level 1 | `/login`; `/notAuthorized` |
+| `'level' => 1` | visitors, and people below level 1 | `/login` for visitors, `/notAuthorized` for the others |
 | `'comeBack' => true`, with one of the two above | visitors | `/login?return=<this page>`, and back here once signed in |
-| `'visitorsOnly' => '/books'` | people who are signed in | that path: a join page means nothing to a member |
+| `'visitorsOnly' => '/books'` | people who are signed in | that path, because a join page means nothing to a member |
 
 Every page of `Route::page` also gets `$authorized` (true when someone is signed in) and `$user` (`id`, `username`,
-`permissions`, or null): the views use them to show only what the visitor may use. Hiding a button is for comfort; the
-protection is in the capability, which refuses on every channel.
+`permissions`, or null). The views use them to show only what the visitor may use. Hiding a button is only a comfort.
+The protection is in the capability, which refuses on every channel.
 
 **A form that creates an account.** Four more options of `Route::form` make a form that needs no code of its own:
 
@@ -105,13 +107,13 @@ protection is in the capability, which refuses on every channel.
 | `visitorsOnly` | people who are signed in are sent to that path, as for a page | `'visitorsOnly' => '/books'` |
 | `signsIn` | names the field of the capability's answer that holds the id of the person to sign in, under a new session id | `'signsIn' => 'id'` |
 
-`same` and `accepted` are checked **before** the capability: when one refuses, the capability is not called, so the
-messages of its rules only come after those two pass. They belong to the form: the rules every experience must obey stay
-in `$rules`. The form calls `register_user`, the framework's capability that answers only web pages and the command line,
-and that returns `id`, `username` and `permissions`.
+`same` and `accepted` are checked **before** the capability. When one of them refuses, the capability is not called, so
+the messages of its rules only come after those two pass. These two checks belong to the form, while the rules every
+experience must obey stay in `$rules`. The form calls `register_user`, the framework's capability that answers only web
+pages and the command line, and that returns `id`, `username` and `permissions`.
 
-**The audit log.** Every write and every refusal is a line: when, through which channel (`web`, `rest`, `mcp`, `cli`),
-who (`guest`, `user 1`, `token 3`), which capability, and the outcome.
+**The audit log.** Every write and every refusal is a line in the audit log. It records when it happened, through which
+channel (`web`, `rest`, `mcp`, `cli`), who called (`guest`, `user 1`, `token 3`), which capability, and the outcome.
 
 ---
 
@@ -119,10 +121,10 @@ who (`guest`, `user 1`, `token 3`), which capability, and the outcome.
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - The users table, with room for an email
+### Step 1. The users table, with room for an email
 
 The script is the authentication module's own `create_db.sql`, which initialize copied into your project. Before it
-runs for the first time, give `username` the room of an address (only that line changes):
+runs for the first time, give `username` the room of an address. Only that line changes.
 
 **File `application/models/Auth/create_db.sql`** (`username varchar(254)`):
 
@@ -153,11 +155,11 @@ docker compose exec dev-box php caligrafer.php sql application/models/Auth/creat
 docker compose exec mysql mysql -uroot -proot caligrafy -e "SHOW COLUMNS FROM users LIKE 'username'"
 ```
 Expected: ` application/models/Auth/create_db.sql run on caligrafy`, the password warning (harmless), then a line with
-`username`, `varchar(254)` and `UNI` (each address only once). It creates the table only if it is missing: running it again
-never deletes anyone.
+`username`, `varchar(254)` and `UNI` (each address only once). The script creates the table only if it is missing, so
+running it again never deletes anyone.
 
-The two capabilities that write a username get the same rule. In `register_user`, `$rules` changes, `$filters` is new, the
-description and the message of a taken address change:
+The two capabilities that write a username get the same rule. In `register_user`, `$rules` changes and `$filters` is
+new. The description and the message of a taken address change too.
 
 **File `application/services/Users/CaligrafyRegisterUser.php`** (an account is an email address, in lower case):
 
@@ -206,8 +208,8 @@ class CaligrafyRegisterUser extends Service
 }
 ```
 
-`update_user` is how administrators and their agents change an account: without this change, it would still refuse any
-address:
+`update_user` is how administrators and their agents change an account. Without this change, it would still refuse any
+address.
 
 **File `application/services/Users/CaligrafyUpdateUser.php`** (the same rule):
 
@@ -276,7 +278,7 @@ class CaligrafyUpdateUser extends Service
 }
 ```
 
-Try the rule from the command line (this creates no account, because it refuses):
+Try the rule from the command line. This creates no account, because the capability refuses:
 ```bash
 docker compose exec dev-box php caligrafer.php call register_user username=reader1 passcode=bookshelf-2026
 ```
@@ -293,14 +295,14 @@ Expected:
 }
 ```
 
-### Step 2 - Sign-in with an email, a page for administrators, and the join form
+### Step 2. Sign-in with an email, a page for administrators, and the join form
 
-Four changes in `application/config/routing/web.php`:
+Make four changes in `application/config/routing/web.php`:
 1. Uncomment `Auth::authentication('User', 'users');` (remove the `//`).
 2. Replace the commented block `// Auth Routes - Uncomment only if AUTHENTICATION activated above` and its 7 lines with
    the `// SIGN IN, SIGN OUT` comment and `Route::auth(...)`, with the `messages` of the sign-in.
 3. In `// BOOKSHELF PAGES`, after the `Route::download` line, add the page `/people`, with `'level' => 1` and `'comeBack' => true`.
-4. Below it, add the `// JOIN THE CLUB` block: the page and the form.
+4. Below it, add the `// JOIN THE CLUB` block, which holds the page and the form.
 
 The file is then:
 
@@ -417,14 +419,14 @@ catch (Exception $e) {
 }
 ```
 
-- `Route::auth` has `'register' => false`: the join form is now the only way to create an account, so no door skips the
+- `Route::auth` has `'register' => false`. The join form is now the only way to create an account, so no door skips the
   rules of the club. `messages` replaces what a failed sign-in says.
 - `/people` gets its data from `list_users`, a capability of the framework (`users:read`, level 1, never a password).
 - `Route::form('/join', 'register_user', ...)` answers the same address as the page, with POST. `{username}` in `flash`
   comes from the capability's answer, like `{id}` in lesson 06.
 
-Write the views. The sign-in page is the framework's, copied into your project: only its field changes (the `$field`
-lines are gone, the label says Email, `type='email'`, 254 characters):
+Now write the views. The sign-in page is the framework's own, copied into your project, and only its field changes. The
+`$field` lines are gone, the label says Email, and the field has `type='email'` and 254 characters.
 
 **File `application/views/Auth/login.pug`** (the field keeps the name `username`):
 
@@ -495,7 +497,7 @@ block content
                 a(href="{$home}books") All books
 ```
 
-**File `application/views/Bookshelf/join.pug`** (a page that is only a form: the narrow column of the sign-in page):
+**File `application/views/Bookshelf/join.pug`** (a page that is only a form, in the narrow column of the sign-in page):
 
 ```pug
 extends ../default/master/site
@@ -549,13 +551,13 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/join
 curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/register
 ```
 Expected: `302 http://localhost:8080/login?return=%2Fpeople` (`%2F` is a `/` written safely in an address), `200`,
-`404`. The **Sign in** link of the top bar now leads to a real page, and **Create account** is gone: there is no
+`404`. The **Sign in** link of the top bar now leads to a real page, and **Create account** is gone, because there is no
 `/register`.
 
-### Step 3 - Close the doors, once
+### Step 3. Close the doors, once
 
-`create_book` and `update_book` lose `public: true`; `delete_book` gets `level: 1` in its place. The four reads stay
-public. The three files are then:
+`create_book` and `update_book` lose `public: true`, and `delete_book` gets `level: 1` in its place. The four reads
+stay public. The three files are then:
 
 **File `application/services/Bookshelf/CreateBook.php`**:
 
@@ -719,12 +721,12 @@ Expected (descriptions cut here):
 ```
 That is the whole security change. Everything below tells people and programs what they may do.
 
-### Step 4 - The pages show what the visitor may do
+### Step 4. The pages show what the visitor may do
 
-The forms need no change to be safe: `Route::form` sends a visitor who submits to `/login`, and a reader who deletes
-gets the 403 page. The views only hide what the visitor may not use, and give visitors the way in: **Join the club** on
-the catalog, and on a book **Sign in to edit this book**, whose link is `login?return=/books/<id>`: the person comes back
-to that book.
+The forms need no change to be safe. `Route::form` sends a visitor who submits to `/login`, and a reader who deletes
+gets the 403 page. The views only hide what the visitor may not use, and show visitors the way in. The catalog gets
+**Join the club**, and a book gets **Sign in to edit this book**, whose link is `login?return=/books/<id>` so that the
+person comes back to that book.
 
 **File `application/views/Bookshelf/books.pug`** (the form for people signed in, else Sign in and Join):
 
@@ -894,40 +896,44 @@ block content
 
 `$user['permissions'] >= 1` mirrors the `level: 1` of `delete_book`.
 
-### Step 5 - Regenerate both clients
+### Step 5. Regenerate both clients
 
 ```bash
 docker compose exec dev-box php caligrafer.php client
 docker compose exec dev-box php caligrafer.php client public/bookshelf-spa/src/capabilities.js
 ```
-Expected: `... written: 22 capabilities ...` twice. In their comments, `create_book (writes, public)` became
-`create_book (writes, books:write)`. Rebuild the SPA: `cd public/bookshelf-spa && npm run build && cd ../..`.
+Expected: `... written: 24 capabilities ...` twice. In their comments, `create_book (writes, public)` became
+`create_book (writes, books:write)`. Rebuild the SPA with `cd public/bookshelf-spa && npm run build && cd ../..`.
 
-### Step 6 - As a visitor, then as a reader
+### Step 6. As a visitor, then as a reader
 
-1. Open http://localhost:8080/books: the list, a **Sign in to add books** button and **Join the club**, no form. Open a
-   book: **Sign in to edit this book**, no form, no Delete.
+1. Open http://localhost:8080/books. You see the list, a **Sign in to add books** button and **Join the club**, and no
+   form. Open a book. It shows **Sign in to edit this book**, with no form and no Delete.
 2. Click **Join the club** (http://localhost:8080/join) and try the refusals, in this order:
-   - Click **Join** with nothing filled in: under the box, `Accept the rules of the club to join`, and under the form
-     `Some of the inputs are invalid`. The capability was not called.
-   - Tick the box, leave the rest empty, **Join**: `The Username field is required` and `The Passcode field is required`.
-     Now the capability refused. The box is still ticked.
-   - Email `reader1`, password `bookshelf-2026` in both fields, **Join**: `The Username field must be a valid email
-     address` under the field.
-   - Email `reader1@example.com`, password `bookshelf-2026`, then `other-password` in the second field: `The two passwords
-     are not the same` under the second field; the email is still in its field, the two password fields are empty.
-3. Type `Reader1@Example.com` as the email, `bookshelf-2026` in both password fields, tick the box, **Join**. Passwords are
-   8 to 72 characters. You land on `/books` with `Welcome to the club, reader1@example.com`, in lower case, **Sign out** in
-   the top bar, and the form: the form signed you in. Below, the course calls this account **reader1**.
-4. Open http://localhost:8080/join again: you are sent to `/books`. The page is for visitors only.
-5. Add *The Word for World Is Forest*, Ursula K. Le Guin, 1972: it works (`"id":12` if you followed every lesson).
-   Open it: the edit form, and no **Delete**: reader1 has permissions 0.
-6. Open http://localhost:8080/people: the **notAuthorized** page. reader1 is signed in, but below level 1.
-7. Click **Sign out**. Open http://localhost:8080/books/3 and click **Sign in to edit this book**: the address is
-   `/login?return=/books/3`, and the page asks for an **Email**. Type a wrong password: `Invalid email or password`, and
-   your address is still in its field. Then sign in with `reader1@example.com`: you are back on Kindred, not on the catalog.
+   - Click **Join** with nothing filled in. `Accept the rules of the club to join` appears under the box, and
+     `Some of the inputs are invalid` under the form. The capability was not called.
+   - Tick the box, leave the rest empty, and click **Join**. You get `The Username field is required` and
+     `The Passcode field is required`. This time the capability refused. The box is still ticked.
+   - Type the email `reader1` and the password `bookshelf-2026` in both fields, then click **Join**. `The Username field
+     must be a valid email address` appears under the field.
+   - Type the email `reader1@example.com`, the password `bookshelf-2026`, then `other-password` in the second field.
+     `The two passwords are not the same` appears under the second field. The email is still in its field, and the two
+     password fields are empty.
+3. Type `Reader1@Example.com` as the email and `bookshelf-2026` in both password fields, tick the box, and click
+   **Join**. Passwords are 8 to 72 characters. You land on `/books` with `Welcome to the club, reader1@example.com`, in
+   lower case. The top bar shows **Sign out**, and the form is there, because the join form signed you in. From here
+   on, the course calls this account **reader1**.
+4. Open http://localhost:8080/join again. You are sent to `/books`, because the page is for visitors only.
+5. Add *The Word for World Is Forest*, Ursula K. Le Guin, 1972. It works (`"id":12` if you followed every lesson).
+   Open it. You see the edit form and no **Delete**, because reader1 has permissions 0.
+6. Open http://localhost:8080/people. You get the **notAuthorized** page, because reader1 is signed in but below
+   level 1.
+7. Click **Sign out**. Open http://localhost:8080/books/3 and click **Sign in to edit this book**. The address is
+   `/login?return=/books/3`, and the page asks for an **Email**. Type a wrong password. The page says
+   `Invalid email or password`, and your address is still in its field. Then sign in with `reader1@example.com`. You
+   are back on Kindred, not on the catalog.
 
-The REST API obeys the same rules. As a visitor:
+The REST API obeys the same rules. Try it as a visitor:
 ```bash
 curl -s -X POST -H "Accept: application/json" -H "Content-Type: application/json" -d '{"title": "x", "published_year": 2000, "author_id": 1}' -w " [%{http_code}]\n" http://localhost:8080/api/books
 curl -s -o /dev/null -H "Accept: application/json" -w "[%{http_code}]\n" http://localhost:8080/api/books
@@ -937,8 +943,8 @@ Expected:
 {"error":{"code":"unauthenticated","message":"Sign in or send a personal access token"}} [401]
 [200]
 ```
-From the command line, `call --guest` calls as a visitor (without it, `call` has full access, like any command you run
-on your own computer):
+From the command line, `call --guest` calls as a visitor. Without `--guest`, `call` has full access, like any command
+you run on your own computer.
 ```bash
 docker compose exec dev-box php caligrafer.php call create_book title=Ghost published_year=2001 author_id=1 --guest
 ```
@@ -952,9 +958,9 @@ Expected:
 }
 ```
 
-### Step 7 - Tokens with just the rights they need
+### Step 7. Tokens with just the rights they need
 
-Token #2 (`books:read`, `read -rs PARTNER` if your terminal lost it) now sees only the reads:
+Token #2 (`books:read`) now sees only the reads. If your terminal lost it, run `read -rs PARTNER` and paste it again.
 ```bash
 curl -s -X POST -H "Content-Type: application/json" -H "Accept: application/json" -H "Authorization: Bearer $PARTNER" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp | grep -o '"name":"[a-z_]*"'
 curl -s -X POST -H "Accept: application/json" -H "Content-Type: application/json" -H "Authorization: Bearer $PARTNER" -d '{"title": "x", "published_year": 2000, "author_id": 1}' -w " [%{http_code}]\n" http://localhost:8080/api/books
@@ -968,10 +974,10 @@ Expected:
 "name":"search_books"
 {"error":{"code":"forbidden","message":"This needs the scope books:write"}} [403]
 ```
-The public tools (`register_user` is the capability of the join form, which only answers web pages), and a 403 on the
-write: lesson 07's promise kept.
+The token sees the public tools (`register_user` is the capability of the join form, which only answers web pages), and
+the write gets a 403. That is the promise of lesson 07, kept.
 
-Token #1 (`*`, lesson 02) can do everything: revoke it.
+Token #1 (`*`, lesson 02) can do everything, so revoke it.
 ```bash
 docker compose exec dev-box php caligrafer.php token revoke 1
 ```
@@ -981,15 +987,16 @@ An **application token** for Claude Code, which reads and writes:
 ```bash
 docker compose exec dev-box php caligrafer.php token create "Claude Code" --scopes books:read,books:write
 ```
-Expected: ` Token #3 "Claude Code" created with books:read books:write`, then the token. `read -rs WRITER`, paste it.
+Expected: ` Token #3 "Claude Code" created with books:read books:write`, then the token. Run `read -rs WRITER` and paste
+it.
 
-A **token for reader1** (`--user 1`: it is the first account), with every books scope:
+Then create a **token for reader1**, with every books scope. `--user 1` names reader1, because it is the first account.
 ```bash
 docker compose exec dev-box php caligrafer.php token create "librarian agent" --scopes "books:*" --user 1
 ```
-Expected: ` Token #4 "librarian agent" created with books:*`. `read -rs LIBRARIAN`, paste it.
+Expected: ` Token #4 "librarian agent" created with books:*`. Run `read -rs LIBRARIAN` and paste it.
 
-Add a book with the application token, then try to delete it with each token (use the id the first command prints):
+Add a book with the application token, then try to delete it with each token. Use the id the first command prints.
 ```bash
 curl -s -X POST -H "Accept: application/json" -H "Content-Type: application/json" -H "Authorization: Bearer $WRITER" -d '{"title": "Token test", "published_year": 2026, "author_id": 3}' -w " [%{http_code}]\n" http://localhost:8080/api/books
 curl -s -X DELETE -H "Accept: application/json" -H "Authorization: Bearer $LIBRARIAN" -w " [%{http_code}]\n" http://localhost:8080/api/books/13
@@ -1010,21 +1017,22 @@ claude mcp remove bookshelf
 claude mcp add --transport http bookshelf http://localhost:8080/mcp --header "Authorization: Bearer $WRITER"
 ```
 
-### Step 8 - The first administrator
+### Step 8. The first administrator
 
-The first administrator is set in the database, once:
+The first administrator is set in the database, once.
 ```bash
 docker compose exec mysql mysql -uroot -proot caligrafy -e "UPDATE users SET permissions = 1 WHERE username = 'reader1@example.com'"
 ```
-(The password warning is harmless.) Reload the catalog: you are signed out. A change to a user's row ends their
-session: **sign in again** as reader1. Now every book has **Delete this book**, and http://localhost:8080/people lists
-`reader1@example.com`, `Administrator`. The librarian's `tools/list` now has `delete_book`: it acts for reader1.
+(The password warning is harmless.) Reload the catalog, and you are signed out, because a change to a user's row ends
+their session. **Sign in again** as reader1. Now every book has **Delete this book**, and http://localhost:8080/people
+lists `reader1@example.com`, `Administrator`. The librarian's `tools/list` now has `delete_book`, because it acts for
+reader1.
 
-The next administrators need no SQL: `update_user`, a framework capability for administrators, changes `permissions`
-(through an agent with a token of reader1 that has `users:write`). Nobody can give a level above their own, and a token
-without `--user` cannot manage people at all.
+The next administrators need no SQL. `update_user`, a framework capability for administrators, changes `permissions`,
+for example through an agent with a token of reader1 that has `users:write`. Nobody can give a level above their own,
+and a token without `--user` cannot manage people at all.
 
-### Step 9 - Who did what
+### Step 9. Who did what
 
 ```bash
 docker compose exec dev-box php caligrafer.php audit --limit 8
@@ -1040,8 +1048,8 @@ Expected (your times differ):
  2026-11-07 23:48:56  web   user   1            create_book                  ok
  2026-11-07 23:48:48  web   guest  -            register_user                ok
 ```
-(If you tried something else on the way, such as a delete as reader1 before step 8, it has its own line: the last 8
-are then not these.) And the tokens:
+(If you tried something else on the way, such as a delete as reader1 before step 8, it has its own line, and the last
+8 are then not these.) Then list the tokens:
 ```bash
 docker compose exec dev-box php caligrafer.php token list
 ```
@@ -1052,29 +1060,30 @@ Expected:
  #2    active   reading partner                books:read  last used 2026-11-07 23:49:06
  #1    revoked  my agent                       *  last used 2026-11-07 23:41:55
 ```
-The other experiences: the finder still works for visitors (it only reads). The SPA answers **Add book** from a
-visitor with `Sign in or send a personal access token`; sign in on http://localhost:8080, and **Add book** works on
-http://localhost:5173 too (the cookie belongs to `localhost`, and the proxy forwards it).
+The other experiences follow the same rules. The finder still works for visitors, because it only reads. The SPA
+answers **Add book** from a visitor with `Sign in or send a personal access token`. Sign in on http://localhost:8080,
+and **Add book** works on http://localhost:5173 too, because the cookie belongs to `localhost` and the proxy forwards
+it.
 
 > **If it doesn't work**
 >
 > | What you see | Cause | Fix |
 > |---|---|---|
 > | An error that ends with `Table 'caligrafy.users' doesn't exist` | Step 1 was skipped | Run the users script |
-> | `Invalid email or password` on the sign-in page | A wrong address or password | Capital letters in the address do not matter, those of the password do; after 5 failures wait 15 minutes (`php caligrafer.php cache clear` empties the count while you develop) |
+> | `Invalid email or password` on the sign-in page | A wrong address or password | Capital letters in the address do not matter, but those of the password do. After 5 failures, wait 15 minutes (`php caligrafer.php cache clear` empties the count while you develop) |
 > | Signed in, but no **Sign out** and no form | The view reads another variable than `$authorized` | Compare the views with step 4 |
 > | The form still shows to visitors | `if $authorized` is missing, or its indentation is wrong (Pug nests by indentation) | Compare with step 4 |
 > | No **Delete** for the administrator | You did not sign in again after the `UPDATE` | Sign out, sign in |
 > | `The Username field may only contain letters and numbers` | `CaligrafyRegisterUser.php` still has the rule `alpha_numeric` | Compare with step 1 |
-> | `The Username field must be a valid email address` or `The Passcode field needs to be at least 8 characters` | The address has no `@` or a space, or the password is short | A full address; 8 to 72 characters |
+> | `The Username field must be a valid email address` or `The Passcode field needs to be at least 8 characters` | The address has no `@` or a space, or the password is short | Use a full address, and a password of 8 to 72 characters |
 > | `An account already uses this email` under the join form | The account exists | Sign in, or use another address |
-> | A long address is cut, or MySQL says `Data too long for column 'username'` | The table was created before step 1 changed the column (`CREATE TABLE IF NOT EXISTS` skips it) | Write a migration: `ALTER TABLE users MODIFY username varchar(254) NOT NULL;` |
+> | A long address is cut, or MySQL says `Data too long for column 'username'` | The table was created before step 1 changed the column (`CREATE TABLE IF NOT EXISTS` skips it) | Write a migration with `ALTER TABLE users MODIFY username varchar(254) NOT NULL;` |
 > | The sign-in page still asks for a *Username* | `application/views/Auth/login.pug` is still the template | Compare with step 2 |
 > | `Accept the rules of the club to join` with the box ticked | The name of the box is not `rules`, or it has no `value` | Compare `join.pug` with step 2 |
 > | After **Join** you land on `/books` but are not signed in | `'signsIn' => 'id'` is missing | Compare with step 2 |
 > | `/register` still answers | `'register' => false` is missing | Compare with step 2 |
-> | After signing in you land on the catalog, not on the page you were on | The address had no `?return=`, or it named another site | Compare the links with step 4; `comeBack` writes it for you |
-> | 401 with a token you just created | The variable is empty or cut | `echo ${#WRITER}` prints 45; paste the whole `cq_...` value again |
+> | After signing in you land on the catalog, not on the page you were on | The address had no `?return=`, or it named another site | Compare the links with step 4. `comeBack` writes it for you |
+> | 401 with a token you just created | The variable is empty or cut | `echo ${#WRITER}` prints 45. Paste the whole `cq_...` value again |
 > | Claude Code answers `Unauthorized` | It uses the revoked token | Remove and add the server again (end of step 7) |
 
 ---
@@ -1083,22 +1092,23 @@ http://localhost:5173 too (the cookie belongs to `localhost`, and the proxy forw
 
 - [ ] `web.php`, `Auth/create_db.sql`, `CaligrafyRegisterUser.php`, `CaligrafyUpdateUser.php`, `Auth/login.pug`, `people.pug`,
       `join.pug`, the three services and the two views are identical to the File blocks.
-- [ ] `users.username` is `varchar(254)`; `reader1` is refused as an account, `Reader1@Example.com` is stored in lower
-      case and signs in; a wrong password says `Invalid email or password`.
-- [ ] `capabilities`: the 4 reads `public`; `create_book`, `update_book`, `delete_book` show `books:write`; `DeleteBook.php`
-      has `level: 1` and `destructive: true`.
-- [ ] As a visitor: no form, `/people` sends to `/login?return=%2Fpeople`, `POST /api/books` answers 401.
-- [ ] The join form refuses an unticked box and two different passwords with the messages of step 6; a good one signs
-      you in; `/join` then sends you to `/books`; `/register` answers 404.
+- [ ] `users.username` is `varchar(254)`. `reader1` is refused as an account, `Reader1@Example.com` is stored in lower
+      case and signs in, and a wrong password says `Invalid email or password`.
+- [ ] `capabilities` shows the 4 reads as `public`, and `create_book`, `update_book` and `delete_book` with
+      `books:write`. `DeleteBook.php` has `level: 1` and `destructive: true`.
+- [ ] A visitor sees no form, `/people` sends a visitor to `/login?return=%2Fpeople`, and `POST /api/books` answers 401.
+- [ ] The join form refuses an unticked box and two different passwords with the messages of step 6. A good one signs
+      you in, `/join` then sends you to `/books`, and `/register` answers 404.
 - [ ] `/login?return=/books/3` comes back to Kindred.
-- [ ] As reader1 (level 0): the form, no Delete, `/people` is notAuthorized; as administrator: Delete and `/people`.
-- [ ] Token #2 sees 5 tools and gets 403 on writes; the librarian (#4) gets 403 on delete until reader1 is an
-      administrator; the application token (#3) deletes.
-- [ ] No controller in `application/controllers/Bookshelf/`; no password, hash or token in a file.
+- [ ] As reader1 (level 0) you see the form and no Delete, and `/people` is notAuthorized. As an administrator you see
+      Delete and `/people`.
+- [ ] Token #2 sees 5 tools and gets 403 on writes. The librarian (#4) gets 403 on delete until reader1 is an
+      administrator, and the application token (#3) deletes.
+- [ ] There is no controller in `application/controllers/Bookshelf/`, and no password, hash or token in a file.
 
 ## With Claude
 
-In `claude`, in the `bookshelf` folder:
+In `claude`, in the `bookshelf` folder, send this request:
 ```text
 Change application/models/Auth/create_db.sql so that username is varchar(254), then run it with /caligrafy-quill:db.
 People of Bookshelf sign in with their email, kept in the username column, in lower case: in
@@ -1107,7 +1117,7 @@ and "An account already uses this email" for a taken address; in CaligrafyUpdate
 same filter. In application/views/Auth/login.pug label the field Email, type='email', maxlength 254, keeping
 name='username'.
 ```
-then:
+then this one:
 ```text
 Turn on people and permissions in Bookshelf. In web.php: uncomment Auth::authentication('User', 'users'); replace the
 commented "Auth Routes" block with one line, Route::auth(['home' => '/books', 'register' => false, 'messages' =>
@@ -1128,19 +1138,19 @@ Regenerate public/js/capabilities.js and public/bookshelf-spa/src/capabilities.j
 ```
 
 **Check** before you accept:
-- [ ] The protection is in the capabilities, not only in the views: the visitor curl of step 6 answers 401.
-- [ ] `web.php` has `Route::auth([...])` with `'register' => false` and no `AuthController` route; no controller; the
-      join form is `Route::page` and `Route::form` and no new capability.
+- [ ] The protection is in the capabilities, not only in the views. The visitor curl of step 6 answers 401.
+- [ ] `web.php` has `Route::auth([...])` with `'register' => false` and no `AuthController` route. There is no
+      controller, and the join form is `Route::page` and `Route::form` with no new capability.
 - [ ] The passwords and the box are checked by `same` and `accepted`, not by JavaScript or by a new capability.
-- [ ] The address is in the `username` column, with `valid_email`, `max_len,254` and `lower_case`: no new `email` column,
-      and the field of the forms is still named `username`.
+- [ ] The address is in the `username` column, with `valid_email`, `max_len,254` and `lower_case`. There is no new
+      `email` column, and the field of the forms is still named `username`.
 - [ ] The views use `$authorized` and `$user`, and no PHP block that reads the session.
-- [ ] No password, hash or token in the chat or a file.
-- [ ] Steps 6 to 8 give the same results: do them yourself, they are the proof.
+- [ ] No password, hash or token appears in the chat or a file.
+- [ ] Steps 6 to 8 give the same results. Do them yourself, because they are the proof.
 
 If Claude writes a controller that checks `guard()` and leaves `public: true` in the capabilities, the page is safe but
-REST, the agents and the SPA are not: ask it to close the capabilities instead, and to declare the page. If it adds a
-capability for the join form, ask why: `register_user` already does it. If it gives the librarian token no
+REST, the agents and the SPA are not. Ask it to close the capabilities instead, and to declare the page. If it adds a
+capability for the join form, ask why, because `register_user` already does the job. If it gives the librarian token no
 `--user`, the level does not apply to it.
 
 ---
@@ -1153,7 +1163,7 @@ git commit -m "Lesson 11: sign-in, scopes, levels and tokens"
 git tag lesson-11
 ```
 Reference: [`checkpoints/lesson-11`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-11).
-After copying a checkpoint, run the `sql` command of step 1 (the users table) and join again. Learn more:
+After copying a checkpoint, run the `sql` command of step 1 (the users table) and join again. To learn more, read
 [9.1 Authentication](https://github.com/caligrafy/caligrafy-quill/wiki/9.1-Authentication) and the tokens section of
 [11. Build Once](https://github.com/caligrafy/caligrafy-quill/wiki/11.-Build-Once:-Services,-Capabilities-and-MCP).
 
@@ -1167,7 +1177,7 @@ After copying a checkpoint, run the `sql` command of step 1 (the users table) an
 
 <details><summary>Show the solution</summary>
 
-1. `signedIn` and `comeBack`, and the `$user` that every `Route::page` view gets. In `web.php`, in `// BOOKSHELF PAGES`:
+1. You use `signedIn` and `comeBack`, and the `$user` that every `Route::page` view gets. Add this line in `web.php`, in `// BOOKSHELF PAGES`:
    ```php
        Route::page('/mine', 'Bookshelf/mine', ['signedIn' => true, 'comeBack' => true]);
    ```
@@ -1180,11 +1190,12 @@ After copying a checkpoint, run the `sql` command of step 1 (the users table) an
            h1.cq-display Welcome, #{$user['username']}
    ```
    A visitor who opens http://localhost:8080/mine goes to `/login?return=%2Fmine`, and after signing in reader1 sees
-   `Welcome, reader1@example.com`. The page needs no `data`: `$user` is there on every page. (Not in the checkpoint: delete both before you commit.)
-2. The level applies to people, and to tokens created with `--user`. A token without `--user` is an application token:
-   only its scopes count, and it has `books:write`. reader1 is a person with permissions 0, below the `level: 1` of
-   `delete_book`.
+   `Welcome, reader1@example.com`. The page needs no `data`, because `$user` is there on every page. (These files are
+   not in the checkpoint, so delete both before you commit.)
+2. The level applies to people, and to tokens created with `--user`. A token without `--user` is an application token,
+   so only its scopes count, and it has `books:write`. reader1 is a person with permissions 0, which is below the
+   `level: 1` of `delete_book`.
 </details>
 
 ---
-Previous: [Lesson 10 - Phones and tablets](10-Phones-and-Tablets) · Next: [Lesson 12 - Ship it: tests, review, doctor](12-Ship-It)
+**Previous.** [Lesson 10. Phones and tablets](10-Phones-and-Tablets) · **Next.** [Lesson 12. Ship it, with tests, a review and the doctor](12-Ship-It)

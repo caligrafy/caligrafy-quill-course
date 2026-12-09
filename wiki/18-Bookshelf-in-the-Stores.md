@@ -1,17 +1,18 @@
-# Lesson 18 - Bookshelf in the stores: an iOS and Android app
+# Lesson 18. Bookshelf in the stores, an iOS and Android app
 
-**In this lesson** Bookshelf becomes an app for iPhones and Android phones. One command creates it, one line of
-`web.php` lets people sign in to it through Bookshelf's own sign-in page, and three screens (the catalog, a book, the
+**In this lesson** Bookshelf becomes an app for iPhones and Android phones. One command creates it, and one line of
+`web.php` lets people sign in to it through Bookshelf's own sign-in page. Three screens (the catalog, a book, the
 loans) call the capabilities you already have, as the person signed in. You run it in a browser, on an iPhone
-simulator and on an Android emulator. No capability, model or rule is written: the app is one more way in.
+simulator and on an Android emulator. You write no capability, model or rule, because the app is one more way in.
 
-**Before you start:** lesson 17 is done (tag `lesson-17`), `docker compose ps` shows the containers running, you can
-sign in as `reader1@example.com` (an administrator), and `docker compose exec dev-box php caligrafer.php version` prints
-`Caligrafy Quill 2.28.1` or later (else `docker compose exec dev-box php caligrafer.php update 2.28.1` first).
-On your computer: Node.js 22.12 or newer (`node --version`). For the iPhone simulator: a Mac with Xcode; for the
-Android emulator: Android Studio. Either one is enough to follow the lesson; the browser part needs neither.
+**Before you start.** Lesson 17 is done (tag `lesson-17`), `docker compose ps` shows the containers running, and you
+can sign in as `reader1@example.com` (an administrator). `docker compose exec dev-box php caligrafer.php version`
+prints `Caligrafy Quill 2.28.1` or later. If it does not, run
+`docker compose exec dev-box php caligrafer.php update 2.28.1` first. On your computer, you need Node.js 22.12 or newer
+(`node --version`). The iPhone simulator needs a Mac with Xcode, and the Android emulator needs Android Studio. Either
+one is enough to follow the lesson, and the browser part needs neither.
 
-**Time:** 60 to 90 minutes (the first Xcode and Android builds download a lot).
+**Time.** 60 to 90 minutes (the first Xcode and Android builds download a lot).
 
 ---
 
@@ -22,18 +23,19 @@ Android emulator: Android Studio. Either one is enough to follow the lesson; the
 (`android/`). Every screen reads and writes through `call('<capability>', inputs)`, so the rules of lesson 05, the
 levels of lesson 11 and the audit log apply to it exactly as they apply to the pages, REST and the agents.
 
-**Signing in from an app.** A phone app cannot use the site's session cookie. `Route::mobile` gives it the way apps
-sign in everywhere: the app opens Bookshelf's own `/login` in the phone's browser, the person signs in and taps
+**Signing in from an app.** A phone app cannot use the site's session cookie, so `Route::mobile` gives it the way apps
+sign in everywhere. The app opens Bookshelf's own `/login` in the phone's browser. The person signs in and taps
 **Allow**, and Bookshelf sends them back to the app (`com.bookshelf.reader://auth?code=...`). The app trades that
-one-time code, with a secret only it knows (PKCE), for a **personal access token of that person**, the same kind of
-token as lesson 08's, named after the phone. The app never sees a password. **Sign out** revokes the token.
+one-time code, with a secret only it knows (PKCE), for a **personal access token of that person**. It is the same kind
+of token as lesson 08's, named after the phone. The app never sees a password, and **Sign out** revokes the token.
 
-**The app id** (`com.bookshelf.reader`) names the app for Apple and Google and is the address the sign-in comes back
-through. Lowercase letters, digits and dots, and it cannot change once the app is in a store.
+**The app id** (`com.bookshelf.reader`) names the app for Apple and Google, and it is the address the sign-in comes
+back through. It is made of lowercase letters, digits and dots, and it cannot change once the app is in a store.
 
 **Development and store builds.** `npm run ios` and `npm run android` build the app against your Docker server
-(`.env.development`, `http://localhost:8080`; the Android emulator reaches it at `10.0.2.2` and the app switches by
-itself). The store builds, `npm run release:ios` and `npm run release:android`, call Bookshelf online (lesson 14).
+(`.env.development`, `http://localhost:8080`). The Android emulator reaches that server at `10.0.2.2`, and the app
+switches by itself. The store builds, `npm run release:ios` and `npm run release:android`, call Bookshelf online
+(lesson 14).
 
 ---
 
@@ -41,19 +43,19 @@ itself). The store builds, `npm run release:ios` and `npm run release:android`, 
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - Create the app
+### Step 1. Create the app
 
 ```bash
 docker compose exec dev-box php caligrafer.php mobile bookshelf-app --id com.bookshelf.reader --display Bookshelf --url https://bookshelf-<you>.caligrafy.com
 ```
-Use your own address from lesson 14 in `--url`. Expected:
+Use your own address from lesson 14 in `--url`. You should see this:
 ```text
  public/bookshelf-app created: Bookshelf (com.bookshelf.reader), calling https://bookshelf-<you>.caligrafy.com once online
  .github/workflows/mobile-bookshelf-app.yml written: the store builds on GitHub Actions (TestFlight and Google Play)
  Node.js 22+ is not available here: the packages and the native projects are NOT installed.
  On your computer: cd public/bookshelf-app && npm install && npx cap add ios && npx cap add android && npm run native && npm run icons
 ```
-followed by the next steps. The Docker server has no Node.js, so finish on your computer, as it says:
+The next steps follow. The Docker server has no Node.js, so finish on your computer, as it says:
 ```bash
 cd public/bookshelf-app
 npm install
@@ -63,23 +65,23 @@ npm run native
 npm run icons
 cd ../..
 ```
-`npx cap add ios` and `npx cap add android` create the Xcode and Android Studio projects; `npm run native` gives them
-the app's sign-in address and notifications; `npm run icons` makes every icon and splash size from the Caligrafy mark
-(put your own 1024 x 1024 `assets/icon-only.png` there later and run it again).
+`npx cap add ios` and `npx cap add android` create the Xcode and Android Studio projects. `npm run native` gives them
+the app's sign-in address and notifications. `npm run icons` makes every icon and splash size from the Caligrafy mark,
+and you can put your own 1024 x 1024 `assets/icon-only.png` there later and run it again.
 
 **Check**
 
 - [ ] `public/bookshelf-app` has `ios/`, `android/`, `src/`, `capacitor.config.json` (`"appId": "com.bookshelf.reader"`).
 - [ ] `npm run native` ended with ` Ready: ...` or ` Native projects already set up`.
 
-### Step 2 - Let people sign in to it
+### Step 2. Let people sign in to it
 
 In `application/config/routing/web.php`, after the line `Route::notifications();`, add:
 
 ```php
     Route::mobile(['scheme' => 'com.bookshelf.reader', 'name' => 'Bookshelf']);   // the phone app signs in through /login (lesson 18)
 ```
-`scheme` is the app id; `name` is how the consent page names the app. It declared five addresses:
+`scheme` is the app id, and `name` is how the consent page names the app. The line declared five addresses:
 
 | Address | What it does |
 |---|---|
@@ -92,11 +94,12 @@ In `application/config/routing/web.php`, after the line `Route::notifications();
 ```bash
 docker compose exec dev-box php caligrafer.php doctor --only project
 ```
-Expected, among the lines: `OK    Phone app public/bookshelf-app: com.bookshelf.reader signs in through Route::mobile`.
+Among the lines, you should see
+`OK    Phone app public/bookshelf-app: com.bookshelf.reader signs in through Route::mobile`.
 
-### Step 3 - The screens
+### Step 3. The screens
 
-The template's home page goes; Bookshelf gets three screens. Delete
+The template's home page goes, and Bookshelf gets three screens. Delete
 `public/bookshelf-app/src/components/pages/HomePage.vue`, then write the router and the screens.
 
 **File `public/bookshelf-app/src/router/index.js`**
@@ -301,11 +304,11 @@ export default {
 </script>
 ```
 
-Each screen calls one capability, as the person signed in: `list_books` and `get_book` (public), `list_loans` and
-`return_book` (`loans:*`, administrators). An error carries the answer of the capability (`error.status`,
-`error.fields`), as in lesson 09. The top bar and **Sign out** come with the template.
+Each screen calls one capability, as the person signed in. They are `list_books` and `get_book` (public), and
+`list_loans` and `return_book` (`loans:*`, administrators). An error carries the answer of the capability
+(`error.status`, `error.fields`), as in lesson 09. The top bar and **Sign out** come with the template.
 
-### Step 4 - Try it in a browser
+### Step 4. Try it in a browser
 
 ```bash
 cd public/bookshelf-app
@@ -313,69 +316,71 @@ npm run dev
 ```
 Open `http://localhost:5173` at a phone size (your browser's device toolbar), then:
 
-1. **Sign in**: Bookshelf's own sign-in page opens. Sign in as `reader1@example.com`.
-2. The consent page: **Sign in on this browser?** *The app of Bookshelf asks to use your account
-   (reader1@example.com)*. Click **Allow**: you are back in the app, on the catalog, `5 books on the shelf.`
-3. Open a book, then **Back to the catalog**, then **Loans**: lend a book first if none is out
-   (`docker compose exec dev-box php caligrafer.php call lend_book book_id=4 borrower=Ana`). Click **Returned**:
-   `Parable of the Sower is back on the shelf.`
-4. **Sign out**: back to the sign-in screen.
+1. Click **Sign in**, and Bookshelf's own sign-in page opens. Sign in as `reader1@example.com`.
+2. The consent page asks **Sign in on this browser?** and says *The app of Bookshelf asks to use your account
+   (reader1@example.com)*. Click **Allow**. You are back in the app, on the catalog, with `5 books on the shelf.`
+3. Open a book, then **Back to the catalog**, then **Loans**. Lend a book first if none is out
+   (`docker compose exec dev-box php caligrafer.php call lend_book book_id=4 borrower=Ana`). Click **Returned**, and
+   the screen says `Parable of the Sower is back on the shelf.`
+4. Click **Sign out**, and you are back on the sign-in screen.
 
-In a browser the code comes back to the page itself (`?mobile_auth=1`): Bookshelf allows that only while it runs on
-your computer. Stop the server with Ctrl+C.
+In a browser, the code comes back to the page itself (`?mobile_auth=1`), and Bookshelf allows that only while it runs
+on your computer. Stop the server with Ctrl+C.
 
 **Check**
 
-- [ ] After sign-in the catalog showed every book; the loans showed the one out and **Returned** closed it.
+- [ ] After sign-in, the catalog showed every book, and the loans showed the one out and **Returned** closed it.
 - [ ] `docker compose exec dev-box php caligrafer.php token list` shows `Mobile: this browser`, revoked after
       **Sign out**.
 
-### Step 5 - On an iPhone simulator (Mac with Xcode)
+### Step 5. On an iPhone simulator (Mac with Xcode)
 
 ```bash
 npm run ios
 ```
 It builds the app against your Docker server, copies it into `ios/` and opens Xcode. Pick an iPhone simulator at the
-top (an iPhone 17 or newer) and click Run. The app starts on its sign-in screen; **Sign in** opens Bookshelf's sign-in
-page in a browser sheet, then the consent page says **Sign in on iPhone ...?**; **Allow** brings you back to the app,
-signed in. Close the app and open it again: you are still signed in.
+top (an iPhone 17 or newer) and click Run. The app starts on its sign-in screen. **Sign in** opens Bookshelf's sign-in
+page in a browser sheet, and then the consent page says **Sign in on iPhone ...?**. **Allow** brings you back to the
+app, signed in. Close the app and open it again, and you are still signed in.
 
-### Step 6 - On an Android emulator (Android Studio)
+### Step 6. On an Android emulator (Android Studio)
 
 ```bash
 npm run android
 ```
-It opens Android Studio: create a device in Device Manager the first time (a Pixel with Google Play), then Run. The
-sign-in opens in a Chrome tab; on the emulator Bookshelf is at `10.0.2.2:8080`, which the app uses by itself.
-**Remind me on this phone** is not on the loans screen yet: Android notifications need a Firebase file, below.
+It opens Android Studio. The first time, create a device in Device Manager (a Pixel with Google Play), then click
+Run. The sign-in opens in a Chrome tab. On the emulator, Bookshelf is at `10.0.2.2:8080`, which the app uses by
+itself. **Remind me on this phone** is not on the loans screen yet, because Android notifications need a Firebase
+file (see below).
 
 **Check**
 
-- [ ] On each device you tried: sign in, Allow, the catalog, a book, a return, sign out.
+- [ ] On each device you tried, you could sign in, Allow, open the catalog and a book, return a book and sign out.
 - [ ] `token list` shows one `Mobile: <device>` token per sign-in, revoked after each **Sign out**.
 
-### Step 7 - Notifications (optional)
+### Step 7. Notifications (optional)
 
-The reminders of lesson 15 (`remind_loans`) already use `Notify`: once an iPhone or an Android phone turns
+The reminders of lesson 15 (`remind_loans`) already use `Notify`. Once an iPhone or an Android phone turns
 notifications on, they reach it too, with no change to the capability. On the loans screen, **Remind me on this phone**
 answers *This app does not send notifications to iPhones yet* until Bookshelf has the push settings of Apple
 (`APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC`) or Firebase (`FCM_SERVICE_ACCOUNT` and
-`android/app/google-services.json`). They need an Apple Developer or Firebase account: the README of
+`android/app/google-services.json`). They need an Apple Developer or Firebase account, and the README of
 `public/bookshelf-app` says where each comes from.
 
-### Step 8 - Publishing (optional)
+### Step 8. Publishing (optional)
 
-The stores need accounts only their owner can open: the Apple Developer Program (99 USD a year) and a Google Play
-developer account (25 USD once). Then each release is one workflow,
-`.github/workflows/mobile-bookshelf-app.yml`: iOS to TestFlight, Android to Google Play's internal testing. The steps,
-the keys and the secrets are in the README of `public/bookshelf-app`, under *Publishing*, and in
+The stores need accounts that only their owner can open. They are the Apple Developer Program (99 USD a year) and a
+Google Play developer account (25 USD once). Then each release is one workflow,
+`.github/workflows/mobile-bookshelf-app.yml`, which sends iOS to TestFlight and Android to Google Play's internal
+testing. The steps, the keys and the secrets are in the README of `public/bookshelf-app`, under *Publishing*, and in
 [Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill/wiki/9.9.7-Phone-and-Tablet-Apps#publish-it).
 
 ---
 
 ## Check
 
-- [ ] `web.php` is lesson 17's plus one line, `Route::mobile([...])`; the four app files are identical to the checkpoint.
+- [ ] `web.php` is lesson 17's plus one line, `Route::mobile([...])`, and the four app files are identical to the
+      checkpoint.
 - [ ] `doctor --only project` says the phone app signs in through `Route::mobile`.
 - [ ] The app worked in a browser, and on the simulator or the emulator you have.
 - [ ] No capability was added or changed.
@@ -390,7 +395,7 @@ them in a browser at phone size and on a simulator, and, with `publish`, goes th
 with you.
 
 **Check** before you accept:
-- [ ] The screens call capabilities through `call()`; no new capability was made for the app unless you asked.
+- [ ] The screens call capabilities through `call()`, and no new capability was made for the app unless you asked.
 - [ ] `web.php` has one new line, `Route::mobile([...])`.
 - [ ] No Apple or Google key is in a file of the repository.
 
@@ -404,9 +409,9 @@ git commit -m "Lesson 18: Bookshelf for iPhones and Android phones"
 git tag lesson-18
 git push origin main --tags
 ```
-Reference: [`checkpoints/lesson-18`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-18)
-(only the files you write or change: run step 1 to create the app, then copy them in).
-Learn more: [Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill/wiki/9.9.7-Phone-and-Tablet-Apps).
+The reference, [`checkpoints/lesson-18`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-18),
+has only the files you write or change, so run step 1 to create the app, then copy them in.
+Learn more in [Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill/wiki/9.9.7-Phone-and-Tablet-Apps).
 
 ## Quiz
 
@@ -417,14 +422,14 @@ Learn more: [Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill
 
 <details><summary>Answers</summary>
 
-1. In Bookshelf's own sign-in page, opened in the phone's browser: the app never sees it.
-2. A personal access token of that person, named after the phone (`Mobile: iPhone ...`). Sign out revokes it on
-   Bookshelf, so it stops working everywhere.
-3. `Only administrators see the loans.`: `list_loans` refuses with 403, as it does for the pages, REST and the agents.
-   The app only shows the answer.
-4. `npm run ios` is a development build (`.env.development`, your Docker server); `npm run release:ios` is the store
-   build (`.env.production`, the site online).
+1. In Bookshelf's own sign-in page, opened in the phone's browser, so the app never sees it.
+2. It keeps a personal access token of that person, named after the phone (`Mobile: iPhone ...`). Sign out revokes it
+   on Bookshelf, so it stops working everywhere.
+3. They see `Only administrators see the loans.`, because `list_loans` refuses with 403, as it does for the pages, REST
+   and the agents. The app only shows the answer.
+4. `npm run ios` is a development build (`.env.development`, your Docker server), and `npm run release:ios` is the
+   store build (`.env.production`, the site online).
 </details>
 
 ---
-Previous: [Lesson 17 - The assistant](17-The-Assistant) · Next: [Appendix A - Routes and controllers](A-Routes-and-Controllers)
+**Previous.** [Lesson 17. The assistant](17-The-Assistant) · **Next.** [Appendix A. Routes and controllers](A-Routes-and-Controllers)

@@ -1,17 +1,17 @@
-# Appendix B - Classic forms
+# Appendix B. Classic forms
 
-**In this appendix** you write a form by hand, the way it was done before `Route::form`: a controller shows the empty
+**In this appendix** you write a form by hand, the way it was done before `Route::form`. A controller shows the empty
 form, receives the posted fields, filters and validates them itself, shows the errors, writes the row and redirects.
 It is the work that the one line `Route::form('/books', 'create_book', [...])` of lesson 06 does for every Bookshelf
 form, with the rules in the capability. At the end, the same form is rewritten with `Route::form`.
 
 > **This is the older way, not the course's way.** For a form, write a capability and one `Route::form` line (lesson 06).
-> A hand-written form keeps its rules in one controller: REST, the JS clients and the agents never get them. Read this
+> A hand-written form keeps its rules in one controller, so REST, the JS clients and the agents never get them. Read this
 > appendix to understand older projects, or what `Route::form` does for you.
 
-**Before you start:** Appendix A is done (tag `appendix-a`), the containers run, and you can sign in as reader1.
+**Before you start.** Appendix A is done (tag `appendix-a`), the containers run, and you can sign in as reader1.
 
-**Time:** 40 minutes.
+**Time.** 40 minutes.
 
 ---
 
@@ -31,7 +31,7 @@ send the form twice.
 
 | By hand, in `AuthorController` | With `Route::form` and a capability |
 |---|---|
-| `$this->request->parameters()`: the posted fields | the fields and the route variables become the inputs |
+| `$this->request->parameters()`, the posted fields | the fields and the route variables become the inputs |
 | `$this->validator->filter(...)` and `validate(...)` with the rules written in the action | the `$filters` and `$rules` of the capability, the same for every experience |
 | render the form again with the values and the errors, status 422 | redirect back with `errors()`, `old()` and `flash('error')` for the view (never a password) |
 | `$this->save($data)` | `handle()` of the capability, audited |
@@ -40,9 +40,9 @@ send the form twice.
 | compare two fields, check a box, in the action | `same` and `accepted` on the `Route::form` (lesson 11) |
 
 **The CSRF token.** `=csrf()` in the form adds the hidden field `_token`; Caligrafy checks it on every POST, whoever
-handles it. A form posted from another site has no token: 403.
+handles it. A form posted from another site has no token, so it is refused with 403.
 
-**The route order.** `/authors/new` and `/authors/{id}` both have two segments: `/authors/new` is declared first, or
+**The route order.** `/authors/new` and `/authors/{id}` both have two segments, so `/authors/new` is declared first, or
 `{id}` would catch the word `new` (rule 2 of Appendix A).
 
 ---
@@ -51,11 +51,11 @@ handles it. A form posted from another site has no token: 403.
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - The controller actions
+### Step 1. The controller actions
 
 Add `createForm()`, `create()` and two private helpers to the controller of Appendix A. The file is then:
 
-**File `application/controllers/Bookshelf/AuthorController.php`** (the classic form: two actions):
+**File `application/controllers/Bookshelf/AuthorController.php`** (the classic form, with two actions):
 
 ```php
 <?php
@@ -132,13 +132,13 @@ class AuthorController extends Controller
 }
 ```
 
-- `signedInOnly()` is a private method: no route can call it.
+- `signedInOnly()` is a private method, so no route can call it.
 - `get_errors_array()` gives one message per wrong field, for example `The Name field is required`.
 - `save($data)` inserts a row (there is no `{id}` in the route) and returns the new author.
 
-### Step 2 - The form
+### Step 2. The form
 
-**File `application/views/Bookshelf/authorform.pug`** (a page that is only a form: the narrow column of the sign-in page):
+**File `application/views/Bookshelf/authorform.pug`** (a page that is only a form, in the narrow column of the sign-in page):
 
 ```pug
 extends ../default/master/site
@@ -170,7 +170,7 @@ block content
             a(href="{$home}books") All books
 ```
 
-### Step 3 - The routes
+### Step 3. The routes
 
 In the block of Appendix A, renamed `// APPENDIX: routes, controllers and forms written by hand`, add
 `GET /authors/new` and `POST /authors` above `/authors/{id}`. The file is then:
@@ -284,24 +284,25 @@ catch (Exception $e) {
 }
 ```
 
-### Step 4 - Try it
+### Step 4. Try it
 
-1. As a visitor, open http://localhost:8080/authors/new: you land on the sign-in page.
-2. Sign in as reader1 and open it again: **Add an author**, a Name and a Bio.
-3. Leave the name empty, type `x` in Bio, **Add author**: `The Name field is required`, and `x` is still in Bio
-   (status 422).
-4. Name `  N. K. Jemisin ` (with spaces), Bio `American writer of the Broken Earth trilogy.`, **Add author**: you land
-   on her page, `/authors/30` (your number differs: each test of lesson 12 used an id too), titled `N. K. Jemisin`
-   without the spaces.
-5. The catalog form of http://localhost:8080/books lists her in **Author**: `list_authors` reads the same table.
+1. As a visitor, open http://localhost:8080/authors/new. You land on the sign-in page.
+2. Sign in as reader1 and open it again. You see **Add an author**, a Name and a Bio.
+3. Leave the name empty, type `x` in Bio and choose **Add author**. You see `The Name field is required`, and `x` is
+   still in Bio (status 422).
+4. Type the Name `  N. K. Jemisin ` (with spaces) and the Bio `American writer of the Broken Earth trilogy.`, then
+   choose **Add author**. You land on her page, `/authors/30` (your number differs, because each test of lesson 12 used
+   an id too), titled `N. K. Jemisin` without the spaces.
+5. The catalog form of http://localhost:8080/books lists her in **Author**, because `list_authors` reads the same
+   table.
 
 A post without the token, as another site would send it:
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -d "name=x" http://localhost:8080/authors
 ```
-Expected: `403`.
+You should see `403`.
 
-The rules of this form exist only here: an agent cannot add an author, and `POST /capabilities/create_author` answers
+The rules of this form exist only here. An agent cannot add an author, and `POST /capabilities/create_author` answers
 `{"error":{"code":"not_found","message":"There is no capability 'create_author'"}}` (404).
 
 > **If it doesn't work**
@@ -332,7 +333,7 @@ name required|max_len,150 and bio max_len,2000 with $this->validator, shows the 
 errors (status 422), else associate('Author', 'authors'), save() and redirect to /authors/<id>. Both send visitors
 to /login. Routes GET /authors/new (above /authors/{id}) and POST /authors.
 ```
-The prompt adds to the `AuthorController` and the `/authors/{id}` page of the steps of Appendix A: do those first, or a good
+The prompt adds to the `AuthorController` and the `/authors/{id}` page of the steps of Appendix A. Do those first, or a good
 save redirects to an address that does not exist.
 
 **Check** before you accept:
@@ -376,11 +377,12 @@ In `web.php` the two controller routes become:
     Route::form('/authors', 'create_author', ['success' => '/authors/{id}', 'flash' => 'Author added']);
 ```
 and the view reads `value=old('name')`, `= old('bio')` and `errors('name')` in place of `$values` and `$errors`.
-`createForm()`, `create()` and the two helpers are deleted. Tried on the course's run: an empty name comes back with
-`The Name field is required` and the typed bio, a good one redirects to the new author, a visitor goes to
-`/login?return=%2Fauthors%2Fnew` and comes back, and the same capability now answers REST and agents:
+`createForm()`, `create()` and the two helpers are deleted. This version was tried on the course's run. An empty name
+comes back with `The Name field is required` and the typed bio, a good one redirects to the new author, a visitor goes
+to `/login?return=%2Fauthors%2Fnew` and comes back, and the same capability now answers REST and agents. For an empty
+name they get
 `{"error":{"code":"invalid","message":"Some of the inputs are invalid","fields":{"name":"The Name field is required"}}}`
-(422) for an empty name. That version is not in the checkpoint.
+(422). That version is not in the checkpoint.
 
 ---
 
@@ -391,8 +393,8 @@ git add -A
 git commit -m "Appendix B: classic forms"
 git tag appendix-b
 ```
-Reference: [`checkpoints/appendix-b`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/appendix-b).
-Learn more: [Declarative routes](https://github.com/caligrafy/caligrafy-quill/wiki/Declarative-Routes) and
+The reference is [`checkpoints/appendix-b`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/appendix-b).
+To learn more, read [Declarative routes](https://github.com/caligrafy/caligrafy-quill/wiki/Declarative-Routes) and
 [9. Helpers, Forms and REST API](https://github.com/caligrafy/caligrafy-quill/wiki/9.-Helpers-,-Forms-&-REST-API).
 
 ## Exercise
@@ -403,10 +405,10 @@ adding one? What would happen if `create()` rendered the author's page directly 
 <details><summary>Show the solution</summary>
 
 `redirect()` sends the browser to `/authors/<id>` with a GET; `exit` stops the action there. Reloading the author's
-page repeats that GET: nothing is added twice. If `create()` rendered the page itself, the browser would still be on
-the POST: a reload asks "send the form again?" and adds the author a second time. `Route::form` always redirects after
+page repeats that GET, so nothing is added twice. If `create()` rendered the page itself, the browser would still be on
+the POST, so a reload asks "send the form again?" and adds the author a second time. `Route::form` always redirects after
 a success, for the same reason.
 </details>
 
 ---
-Previous: [Appendix A - Routes and controllers by hand](A-Routes-and-Controllers) · [Back to the course](Home)
+**Previous.** [Appendix A. Routes and controllers by hand](A-Routes-and-Controllers) · [Back to the course](Home)

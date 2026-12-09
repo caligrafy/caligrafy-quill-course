@@ -1,27 +1,27 @@
-# Lesson 17 - The assistant: every capability as a card
+# Lesson 17. The assistant, every capability as a card
 
-**In this lesson** Bookshelf gets an assistant. One line of `web.php`, **`Route::snap()`**, turns every capability into a
-**Snap Card** a person can use, and gives every signed-in person a Home that shows what needs them, and a conversation
-that answers with cards. You open it, you give the cards better names and Home its numbers in one file of hints, you
-make the reading report run in the background, and, if you want, you let Claude understand free text.
+**In this lesson** Bookshelf gets an assistant. One line of `web.php`, **`Route::snap()`**, turns every capability into
+a **Snap Card** a person can use. It also gives every signed-in person a Home that shows what needs them, and a
+conversation that answers with cards. You open it, and you give the cards better names and Home its numbers in one file
+of hints. You make the reading report run in the background, and, if you want, you let Claude understand free text.
 
-**Before you start:** lesson 16 is done (tag `lesson-16`), `docker compose ps` shows the containers running, you can
+**Before you start.** Lesson 16 is done (tag `lesson-16`), `docker compose ps` shows the containers running, you can
 sign in as `reader1` (an administrator since lesson 11), and Kindred and Invisible Cities are lent (lesson 13).
-`docker compose exec dev-box php caligrafer.php version` prints `Caligrafy Quill 2.28.1` or later: if it prints an older
-version, run `docker compose exec dev-box php caligrafer.php update 2.28.1` first.
+`docker compose exec dev-box php caligrafer.php version` prints `Caligrafy Quill 2.28.1` or later. If it prints an
+older version, run `docker compose exec dev-box php caligrafer.php update 2.28.1` first.
 
-**Time:** 60 minutes.
+**Time.** 60 minutes.
 
 ---
 
 ## New concepts
 
-**A Snap Card** is a capability as a person uses it: the form of its inputs, the confirmation of a change, the list or
-the record it answers. Nothing is designed by hand: each card is built from what the capability already declares (its
-`$rules`, its `$descriptions`, `readOnly`, `destructive`), and its data is shown in your design system. A **card view**
-(`application/views/snap/<capability>.pug`) makes a card look exactly like your app: your page's own markup, at the
-size of a card. Cards come in five families and nine types. You always name a
-card by its family and its type: an **Ask card: Confirm**, a **Show card: List**.
+**A Snap Card** is a capability as a person uses it. It is the form of its inputs, the confirmation of a change, or the
+list or the record it answers. Nothing is designed by hand. Each card is built from what the capability already
+declares (its `$rules`, its `$descriptions`, `readOnly`, `destructive`), and its data is shown in your design system. A
+**card view** (`application/views/snap/<capability>.pug`) makes a card look exactly like your app, with your page's
+own markup at the size of a card. Cards come in five families and nine types. You always name a card by its family and
+its type, as in an **Ask card: Confirm** or a **Show card: List**.
 
 | Family | Type | What it does | Bookshelf |
 |---|---|---|---|
@@ -36,21 +36,21 @@ card by its family and its type: an **Ask card: Confirm**, a **Show card: List**
 | **Offer** | Routine | do it for them on a rhythm | check the loans every Monday |
 
 **A change only ever runs from its Confirm.** The Ask card: Confirm carries a one-time token tied to the person, the
-capability and these exact inputs. The assistant never sees it and never changes anything itself: it can only show the
-card. A change that can be undone (an update, a creation) offers **Undo** right after.
+capability and these exact inputs. The assistant never sees it and never changes anything itself, because it can only
+show the card. A change that can be undone (an update, a creation) offers **Undo** right after.
 
 **Home and the task space.** `/assistant` is one page with two modes:
-- **Home** decides what the person should look at first: what needs them (an alert, a task waiting for an answer), the
-  numbers that call for an action, things to browse, what was just done, their shortcuts. The assistant says it in at
-  most two lines.
-- **The task space** is the conversation: the assistant's line on the page, the cards under it, and what to do next
-  as suggestions. It keeps the context: "it", "this one", "him" mean what is on screen.
+- **Home** decides what the person should look at first. That is what needs them (an alert, a task waiting for an
+  answer), the numbers that call for an action, things to browse, what was just done, and their shortcuts. The
+  assistant says it in at most two lines.
+- **The task space** is the conversation. It holds the assistant's line on the page, the cards under it, and what to
+  do next as suggestions. It keeps the context, so "it", "this one" and "him" mean what is on screen.
 
-**Hints** make cards better: a title, the columns of a list, the line the assistant says when it is done, the numbers
-of Home. They live in one file, `application/config/snap.php`. Cards work without it.
+**Hints** make cards better. A hint gives a title, the columns of a list, the line the assistant says when it is done,
+or the numbers of Home. Hints live in one file, `application/config/snap.php`, and cards work without it.
 
 **`async: true`** in `#[Capability(...)]` makes a capability run in the background when someone asks for it through
-Snap: the person gets an Track card: Task at once, the queue runs the work as that person, and the card shows where it
+Snap. The person gets a Track card: Task at once, the queue runs the work as that person, and the card shows where it
 is. REST, the agents and the pages still call it directly.
 
 ---
@@ -59,7 +59,7 @@ is. REST, the agents and the pages still call it directly.
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - One line, and its tables
+### Step 1. One line, and its tables
 
 In `application/config/routing/web.php`, after the line `Route::action('/loans/{book_id}/renew', ...)`, add:
 
@@ -68,12 +68,12 @@ In `application/config/routing/web.php`, after the line `Route::action('/loans/{
     Route::snap();
 ```
 
-Then its tables and a starter hints file:
+Then create its tables and a starter hints file:
 
 ```bash
 docker compose exec dev-box php caligrafer.php snap install
 ```
-Expected:
+You should see this:
 ```text
  Snap's tables are ready (caligrafy_snap_*)
  Wrote application/config/snap.php (optional card hints)
@@ -95,12 +95,12 @@ Expected:
 | `/assistant` | Home and the task space (signed-in people) |
 | `/assistant/ask` | what the person typed, said, attached or clicked |
 | `/assistant/noticed` | what the assistant noticed, and their routines |
-| `/snap` | every card the person may use; `/snap/c/<capability>` one card at its own address |
+| `/snap` | every card the person may use, and `/snap/c/<capability>` for one card at its own address |
 | `/snap/run`, `/snap/call/...` | a card sent, and the `snap_*` capabilities the pages call |
 
 **Check**
 
-- [ ] Signed out, `http://localhost:8080/assistant` sends you to sign in; sign in as reader1 and you are back on it.
+- [ ] Signed out, `http://localhost:8080/assistant` sends you to sign in. Sign in as reader1, and you are back on it.
 - [ ] Home greets you (`Good afternoon, Reader1`) and, with Kindred and Invisible Cities still out, the first line says
       what needs you.
 - [ ] `http://localhost:8080/snap` shows one card per capability you may use.
@@ -113,32 +113,32 @@ Expected:
 > | `404` on `/assistant` | `Route::snap();` is not in `web.php`, or is below `// MUST NOT BE REMOVED` | Put it with the other routes |
 > | `Unknown command: snap` | The project is older than 2.23.0 | `docker compose exec dev-box php caligrafer.php update 2.28.1` |
 
-### Step 2 - Use it
+### Step 2. Use it
 
-On Home, click **What else can I do?**: an Go card: Shortcut (the menu) lists every card, *See* first, *Do* after.
+On Home, click **What else can I do?**. A Go card: Shortcut (the menu) lists every card, *See* first and *Do* after.
 Then try a card from start to end:
 
 1. Type `add a book` and press Enter (or ⌥K / Alt+K first, to reach the input). The assistant says
    `To add a book, I just need title, published year and author.` and an Ask card: Form shows only those three fields.
-   **Add summary** and **Add ISBN** are suggestions above it: the optional details, offered, not imposed.
-2. Fill in `Dune`, `1965`, choose any author, **Add the book**: an Ask card: Confirm says what will change. Nothing is
-   added yet.
-3. **Yes, add the book**: `Done! Dune is added.` with confetti, and **Undo** on the card.
-4. **Undo**: it is a change too, so it asks first (an Ask card: Confirm to delete *Dune*). Confirm it.
+   **Add summary** and **Add ISBN** are suggestions above it, so the optional details are offered, not imposed.
+2. Fill in `Dune` and `1965`, choose any author, and click **Add the book**. An Ask card: Confirm says what will
+   change. Nothing is added yet.
+3. Click **Yes, add the book**. You see `Done! Dune is added.` with confetti, and **Undo** on the card.
+4. Click **Undo**. It is a change too, so it asks first, with an Ask card: Confirm to delete *Dune*. Confirm it.
 
-Each click gets a line from the assistant, and the suggestions always say what you may do next (never a dead end:
-**Back to Home** and **What else can I do?** are always there).
+Each click gets a line from the assistant, and the suggestions always say what you may do next. There is never a dead
+end, because **Back to Home** and **What else can I do?** are always there.
 
 **Check**
 
 - [ ] The Form showed only what was missing, and the line named the card (`To add a book, ...`).
-- [ ] Nothing changed before **Yes, add the book**; `docker compose exec dev-box php caligrafer.php audit --limit 3`
+- [ ] Nothing changed before **Yes, add the book**, and `docker compose exec dev-box php caligrafer.php audit --limit 3`
       shows `create_book` then `delete_book`, by reader1.
-- [ ] A book's card offers **Lend a book** or **Record a return**: both, for now. Step 3 fixes that.
+- [ ] A book's card offers both **Lend a book** and **Record a return** for now. Step 3 fixes that.
 
-**How a card looks.** Type `the catalog`: its rows are designed from the data, in Caligrafy's look, and every card
-works this way without anything to write. Make the catalog look exactly like your `/books` list with a **card view**:
-a small Pug view made for the card, in your page's own markup.
+**How a card looks.** Type `the catalog`. Its rows are designed from the data, in Caligrafy's look, and every card
+works this way without anything to write. You can make the catalog look exactly like your `/books` list with a
+**card view**, which is a small Pug view made for the card, in your page's own markup.
 
 **File `application/views/snap/list_books.pug`**
 
@@ -154,10 +154,10 @@ ul.cq-rows
                 p.cq-row-meta= $b['author']['name'] . ', ' . $b['published_year']
 ```
 
-It is the list of `books.pug`, nothing else: no title band, no form (a card that changes things has its own actions).
-`$rows` are the books the capability returned; `data-snap-open` opens a book's card in the conversation. The first line
-names the page it comes from and that page's fingerprint: `9b3c7ec6` for the `books.pug` of this course. If you
-changed the page, print yours:
+It is the list of `books.pug` and nothing else. It has no title band and no form, because a card that changes things
+has its own actions. `$rows` are the books the capability returned, and `data-snap-open` opens a book's card in the
+conversation. The first line names the page it comes from and that page's fingerprint, which is `9b3c7ec6` for the
+`books.pug` of this course. If you changed the page, print yours:
 
 ```bash
 docker compose exec dev-box sh -c "shasum application/views/Bookshelf/books.pug | cut -c1-8"
@@ -174,45 +174,46 @@ docker compose exec dev-box php caligrafer.php snap views
   [--] get_book                   no card view: a card designed from its data
 ```
 
-`/caligrafy-quill:assistant` writes card views for every main list and record the same way; when `books.pug` changes,
-`snap views` shows `[!!]`: write the card view again.
+`/caligrafy-quill:assistant` writes card views for every main list and record the same way. When `books.pug` changes,
+`snap views` shows `[!!]`, and you write the card view again.
 
-- [ ] `the catalog` shows your rows, sized as a card; clicking a book opens its card; `/books` itself has not changed.
+- [ ] `the catalog` shows your rows, sized as a card. Clicking a book opens its card, and `/books` itself has not
+      changed.
 
-### Step 3 - Hints: one file, better cards
+### Step 3. Hints, one file for better cards
 
 `snap install` wrote a starter `application/config/snap.php`, all commented out. Replace it with the hints of Bookshelf.
 
-**File `application/config/snap.php`**: copy it from the checkpoint,
+**File `application/config/snap.php`**. Copy it from the checkpoint,
 [`checkpoints/lesson-17/application/config/snap.php`](https://github.com/caligrafy/caligrafy-quill-course/blob/main/checkpoints/lesson-17/application/config/snap.php).
-What its keys do:
+Here is what its keys do:
 
 | Key | In Bookshelf | What it does |
 |---|---|---|
 | `about` | `a library app: ...` | what the assistant is the assistant of |
-| `title`, `columns`, `empty` | `list_books`: *The catalog*, title, author, year | the card's name, a list's columns, what an empty list says |
-| `done` | `lend_book`: `Done! {heading} is lent. Enjoy the read.` | the assistant's line once done |
-| `applies` | `lend_book`: `not_in` the loans; `return_book`: `in` the loans | when an action can be done to a record |
-| `undo` | `lend_book`: `return_book` | what undoes it (Undo the loan) |
-| `alert` | `list_loans`: when `overdue` | an Offer card: Suggestion on Home, tagged *Overdue*, with **Send reminders** |
-| `insight` | `list_books`: New this month; `list_loans`: Out now | a number on Home, only with the action it calls for |
-| `discover` | `list_books` | the books Home invites to browse: more by an author they looked at, new, on the shelf |
-| `empty_next` | `list_loans`: `lend_book` | an empty list suggests what would fill it |
+| `title`, `columns`, `empty` | `list_books` is *The catalog*, with title, author, year | the card's name, a list's columns, what an empty list says |
+| `done` | `lend_book` says `Done! {heading} is lent. Enjoy the read.` | the assistant's line once done |
+| `applies` | `lend_book` when `not_in` the loans, `return_book` when `in` the loans | when an action can be done to a record |
+| `undo` | `return_book` undoes `lend_book` | what undoes it (Undo the loan) |
+| `alert` | `list_loans`, when `overdue` | an Offer card: Suggestion on Home, tagged *Overdue*, with **Send reminders** |
+| `insight` | New this month for `list_books`, Out now for `list_loans` | a number on Home, only with the action it calls for |
+| `discover` | `list_books` | the books Home invites to browse, such as more by an author they looked at, new ones, or ones on the shelf |
+| `empty_next` | `lend_book` for `list_loans` | an empty list suggests what would fill it |
 | `working` | `reading_report` | what a background task says while it runs (step 4) |
 
 Every card already worked in step 2. A hint only changes how one reads.
 
 **Check**
 
-- [ ] Home now shows **At a glance**: `New this month` with **Browse the catalog**, `Out now` with a ring and
-      **Record a return**; and **Needs you**: an Overdue banner with **Send reminders** if a loan is late.
+- [ ] Home now shows **At a glance**, with `New this month` and **Browse the catalog**, and `Out now` with a ring and
+      **Record a return**. It also shows **Needs you**, an Overdue banner with **Send reminders**, if a loan is late.
 - [ ] **On the shelf for you** shows books that are not lent, each tagged with why it is there (*New*, *On the shelf*).
-- [ ] Open *Parable of the Sower* (it is on the shelf): it offers **Lend a book**, not **Record a return**. Open
-      *Kindred* (it is out): the other way round.
-- [ ] Ask `books that are out`, return them all on the loans page, ask again: `Every book is on the shelf.` and the
-      suggestion **Lend a book**.
+- [ ] Open *Parable of the Sower*, which is on the shelf. It offers **Lend a book**, not **Record a return**. Open
+      *Kindred*, which is out, and it is the other way round.
+- [ ] Ask `books that are out`, return them all on the loans page, and ask again. You get `Every book is on the shelf.`
+      and the suggestion **Lend a book**.
 
-### Step 4 - Work in the background
+### Step 4. Work in the background
 
 A report that takes a while must not keep a page waiting. Create it:
 ```bash
@@ -271,7 +272,7 @@ The reminders of lesson 15 are work in the background too. In `application/servi
     async: true
 )]
 ```
-The morning job of lesson 15 still calls it directly: `async` only changes what Snap does.
+The morning job of lesson 15 still calls it directly, because `async` only changes what Snap does.
 
 Then, in `application/config/schedule.php`, add the job that runs the routines people set up (step 6):
 
@@ -282,21 +283,22 @@ Then, in `application/config/schedule.php`, add the job that runs the routines p
 
 **Check**
 
-- [ ] Ask `reading report`: a Track card: Task at once, `Waiting to start`, its time counting, then
-      `Counting the books of each author…`; within a minute `Done! Reading report is ready.` and the report, one row per
-      author. Back on Home, **Just done** shows it.
+- [ ] Ask `reading report`. A Track card: Task appears at once with `Waiting to start` and its time counting, then
+      `Counting the books of each author…`. Within a minute, you see `Done! Reading report is ready.` and the report,
+      one row per author. Back on Home, **Just done** shows it.
 - [ ] `docker compose exec dev-box php caligrafer.php snap` shows `[ok] Routines`.
-- [ ] `docker compose exec dev-box php caligrafer.php audit --limit 5` shows `reading_report` by reader1: the queue ran it
-      as the person who asked, not with its own access.
+- [ ] `docker compose exec dev-box php caligrafer.php audit --limit 5` shows `reading_report` by reader1, because the
+      queue ran it as the person who asked, not with its own access.
 
-### Step 5 - Claude, for free text (optional)
+### Step 5. Claude, for free text (optional)
 
 Without a model, the assistant answers the names of your cards (`the catalog`, `lend a book`), your shortcuts, `What can
 I do?`, and short follow-ups on what is on screen (`delete it`). With one, it understands anything.
 
-1. Add the Claude library to the project, once (since 2.26.0 it is not in every project; commit `composer.json` and
-   `composer.lock`): `docker compose exec dev-box php caligrafer.php add snap`.
-2. Make a key at **console.anthropic.com**, *API keys*, *Create key*. It is a secret: it costs money when used.
+1. Add the Claude library to the project once, with `docker compose exec dev-box php caligrafer.php add snap`. Since
+   2.26.0 it is not in every project, so commit `composer.json` and `composer.lock`.
+2. Make a key at **console.anthropic.com**, under *API keys*, *Create key*. It is a secret, and it costs money when
+   used.
 3. Open `.env` in your editor, find the line `ANTHROPIC_API_KEY=` and paste the key right after the `=`. Save. Never
    print it in a terminal and never commit it (`.env` is in `.gitignore`).
 
@@ -306,36 +308,37 @@ Now ask, one after the other, in the same conversation:
 |---|---|
 | `who wrote Parable of the Sower?` | `Octavia E. Butler wrote Parable of the Sower.` and the book's card |
 | `what else did she write?` | her other books, as a Show card: List |
-| `lend it to Sam for a week` | an Ask card: Confirm: the book on screen, `Sam`, `Days: 7`. Nothing is lent until you click |
-| `delete it` | at once, without the model: an Ask card: Confirm to delete it. Cancel |
+| `lend it to Sam for a week` | an Ask card: Confirm with the book on screen, `Sam` and `Days: 7`. Nothing is lent until you click |
+| `delete it` | at once, without the model, an Ask card: Confirm to delete it. Cancel |
 
-It reads every request with what came before: the earlier turns, what is on your screen, what you clicked. It may look
-things up with the read-only capabilities you may call, as you. A change always comes back as its Confirm. The **+**
-attaches a picture, a PDF or a text file (a photo of a book's cover, a list of titles): Claude reads it and fills the
-card. ⌥M / Alt+M talks instead of typing, where the browser can listen.
+It reads every request with what came before, which is the earlier turns, what is on your screen and what you clicked.
+It may look things up with the read-only capabilities you may call, as you. A change always comes back as its Confirm.
+The **+** attaches a picture, a PDF or a text file (a photo of a book's cover, a list of titles), and Claude reads it
+and fills the card. ⌥M / Alt+M talks instead of typing, where the browser can listen.
 
 **Check**
 
 - [ ] `docker compose exec dev-box php caligrafer.php snap` shows `[ok] Assistant model   claude-opus-5-5`.
-- [ ] "it", "she" and "this one" meant what was on screen; the Confirm carried every detail you gave (7 days).
+- [ ] "it", "she" and "this one" meant what was on screen, and the Confirm carried every detail you gave (7 days).
 
-### Step 6 - What the assistant notices
+### Step 6. What the assistant notices
 
 Open **What I've noticed** (the link at the bottom of `/assistant`). Noticing is **off** until a person turns it on.
-When on, the assistant keeps which card they used, with which inputs and when; nothing else. Something done on 4
-different days or more, at a similar time, becomes a pattern: an Offer card: Suggestion at that moment on Home, then an
-Offer card: Routine to do it for them every week or every day, at the level they choose (remind me, prepare it for me
-to confirm, do it and tell me). The `snap-routines` job of step 4 runs the routines that do it for them.
+When it is on, the assistant keeps which card they used, with which inputs and when, and nothing else. Something done
+on 4 different days or more, at a similar time, becomes a pattern. The pattern first shows as an Offer card: Suggestion
+at that moment on Home. Then an Offer card: Routine offers to do it for them every week or every day, at the level they
+choose (remind me, prepare it for me to confirm, do it and tell me). The `snap-routines` job of step 4 runs the
+routines that do it for them.
 
 **Check**
 
-- [ ] Turn noticing on. Open a few books, then go back to Home: **On the shelf for you** now says
+- [ ] Turn noticing on. Open a few books, then go back to Home. **On the shelf for you** now says
       `Because you looked at ...` on another book of the same author.
-- [ ] Turn it off: the page says everything noticed is forgotten.
+- [ ] Turn it off, and the page says everything noticed is forgotten.
 
-### Step 7 - Tests
+### Step 7. Tests
 
-Snap's capabilities are capabilities: you test them like yours. The tests need the Snap tables and two people, in a
+Snap's capabilities are capabilities, so you test them like yours. The tests need the Snap tables and two people, in a
 database of their own. Create it once:
 
 ```bash
@@ -347,9 +350,9 @@ docker compose exec mysql mysql -uroot -proot bookshelf_test -e "INSERT IGNORE I
 ```
 and add `DB_TEST_DATABASE=bookshelf_test` to `.env`.
 
-Copy the tests of the checkpoint into `tests/`: the nine `Snap*Test.php` files of
+Copy the tests of the checkpoint into `tests/`. They are the nine `Snap*Test.php` files of
 [`checkpoints/lesson-17/tests`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-17/tests).
-They never call Claude: they fake it with `Caligrafy\Snap\Planner::$transport`, a function that answers what Claude
+They never call Claude. They fake it with `Caligrafy\Snap\Planner::$transport`, a function that answers what Claude
 would:
 
 ```php
@@ -373,8 +376,8 @@ check 401 "snap/call: a visitor's call"  -X POST "${JSON[@]}" -d '{}' "$BASE/sna
 docker compose exec dev-box php caligrafer.php test
 bash qa/bookshelf/smoke.sh
 ```
-Expected: `OK (70 tests, 408 assertions)` without a key (with `ANTHROPIC_API_KEY` set: `Tests: 70, Assertions: 406,
-Skipped: 1`: the test of the answers without a model skips), and `All checks passed.`
+Without a key, you should see `OK (70 tests, 408 assertions)` and `All checks passed.`. With `ANTHROPIC_API_KEY` set,
+the tests say `Tests: 70, Assertions: 406, Skipped: 1`, because the test of the answers without a model skips.
 
 > **If it doesn't work**
 >
@@ -391,8 +394,9 @@ Skipped: 1`: the test of the answers without a model skips), and `All checks pas
 - [ ] `web.php` has `Route::snap();`, and `snap.php`, `ReadingReport.php`, `RemindLoans.php`, `schedule.php` and
       `smoke.sh` are identical to the checkpoint.
 - [ ] `php caligrafer.php snap` shows `[ok]` on every line but, if you skipped step 5, *Assistant model*.
-- [ ] A change ran only after its Confirm; Undo asked first too.
-- [ ] Home shows Needs you, At a glance, On the shelf for you, Just done; a book offers only what can be done to it.
+- [ ] A change ran only after its Confirm, and Undo asked first too.
+- [ ] Home shows Needs you, At a glance, On the shelf for you and Just done, and a book offers only what can be done
+      to it.
 - [ ] The reading report ran in the background and ended `Done! Reading report is ready.`
 - [ ] The tests and the smoke test pass.
 
@@ -420,27 +424,27 @@ git commit -m "Lesson 17: the assistant, every capability as a card"
 git tag lesson-17
 git push origin main --tags
 ```
-Reference: [`checkpoints/lesson-17`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-17).
-Learn more: [Snap Cards and the Assistant](https://github.com/caligrafy/caligrafy-quill/wiki/Snap-Cards-and-the-Assistant).
+The reference is [`checkpoints/lesson-17`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-17).
+Learn more in [Snap Cards and the Assistant](https://github.com/caligrafy/caligrafy-quill/wiki/Snap-Cards-and-the-Assistant).
 
 ## Exercise
 
-Readers ask the same thing every Monday morning: which books are out. Make Home show it to them without asking.
+Readers ask the same thing every Monday morning, which books are out. Make Home show it to them without asking.
 
-With Claude, ask: *"Give list_loans a Monday nudge: when the loans are checked on 4 Mondays in a row, Snap offers a
+With Claude, ask this. *"Give list_loans a Monday nudge: when the loans are checked on 4 Mondays in a row, Snap offers a
 routine. Turn noticing on for my account and explain what I will see."*
 
 <details><summary>Show the solution</summary>
 
-Nothing to write: noticing is Snap's own. Turn it on in **What I've noticed**, then check the loans (`books that are
-out`) on Monday mornings. On the 4th Monday, around the same hour, Home's **For you** shows an Offer card: Suggestion,
-`It is Monday morning: open books that are out?`, with why (`You did this 4 Mondays in a row, around 9 am.`); **Yes**
-opens them. Then an Offer card: Routine asks `Do this for you every Monday around 9 am?`, at the level you pick, and an
-Ask card: Confirm sets it up: setting up a routine is a change, so it asks first. **What I've noticed** lists it, with
-**Stop**.
+There is nothing to write, because noticing is Snap's own. Turn it on in **What I've noticed**, then check the loans
+(`books that are out`) on Monday mornings. On the 4th Monday, around the same hour, Home's **For you** shows an Offer
+card: Suggestion, `It is Monday morning: open books that are out?`, with why
+(`You did this 4 Mondays in a row, around 9 am.`). **Yes** opens them. Then an Offer card: Routine asks
+`Do this for you every Monday around 9 am?`, at the level you pick, and an Ask card: Confirm sets it up. Setting up a
+routine is a change, so it asks first. **What I've noticed** lists it, with **Stop**.
 
-To see it now instead of in four weeks, the tests do it: `SnapOffersTest` records the same request on four Mondays and
-checks the offer and the routine.
+To see it now instead of in four weeks, look at the tests. `SnapOffersTest` records the same request on four Mondays
+and checks the offer and the routine.
 </details>
 
 ## Quiz
@@ -452,13 +456,14 @@ checks the offer and the routine.
 
 <details><summary>Answers</summary>
 
-1. An Ask card: Confirm: what will change, before it changes.
-2. Nothing: the assistant can only show cards. A change comes back as its Ask card: Confirm, one per book, and only
-   your click runs it, with a token tied to you, that capability and those inputs.
+1. An Ask card: Confirm, which shows what will change before it changes.
+2. Nothing, because the assistant can only show cards. A change comes back as its Ask card: Confirm, one per book, and
+   only your click runs it, with a token tied to you, that capability and those inputs.
 3. It takes a while, so Snap runs it in the queue and answers at once with a Track card: Task. REST, the agents and
-   the pages still call it directly and get the report: `async` only changes what Snap does.
-4. No **Lend a book**: it offers **Record a return** instead. A card only offers what can be done to that record now.
+   the pages still call it directly and get the report, because `async` only changes what Snap does.
+4. They see no **Lend a book**, and the card offers **Record a return** instead. A card only offers what can be done
+   to that record now.
 </details>
 
 ---
-Previous: [Lesson 16 - What a page or a form cannot say](16-Every-Request-Declared) · Next: [Lesson 18 - Bookshelf in the stores](18-Bookshelf-in-the-Stores)
+**Previous.** [Lesson 16. What a page or a form cannot say](16-Every-Request-Declared) · **Next.** [Lesson 18. Bookshelf in the stores](18-Bookshelf-in-the-Stores)

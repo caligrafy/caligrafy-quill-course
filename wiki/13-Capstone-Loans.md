@@ -1,21 +1,21 @@
-# Lesson 13 - Capstone: one more feature, everywhere
+# Lesson 13. Capstone, one more feature everywhere
 
-**In this lesson** you add **Loans** to Bookshelf (who borrowed which book, until when) in one go: a new table, three
-capabilities written with the query builder, and at once a page with its forms, REST routes, the JS clients of the
-Vue apps and tools for AI agents, with their own scopes and a token for a "loans desk" agent. It is everything the
-course taught, on a new feature.
+**In this lesson** you add **Loans** to Bookshelf, which records who borrowed which book and until when. You do it in
+one go. You write a new table and three capabilities with the query builder, and at once you get a page with its forms,
+REST routes, the JS clients of the Vue apps and tools for AI agents. The loans get their own scopes, and a "loans desk"
+agent gets its own token. It is everything the course taught, applied to a new feature.
 
-**Before you start:** lesson 12 is done (tag `lesson-12`), `docker compose ps` shows the 3 containers running, and
+**Before you start.** Lesson 12 is done (tag `lesson-12`), `docker compose ps` shows the 3 containers running, and
 you have the account `reader1@example.com` and the "Claude Code" token (#3, `books:read books:write`) of lesson 11.
 
-**Time:** 60 to 90 minutes.
+**Time.** 60 to 90 minutes.
 
 ---
 
 ## New concepts
 
-There is almost nothing new: that is the point. A new feature is the same pieces every time. The one new option,
-`inputs`, is explained below.
+There is almost nothing new, and that is the point. A new feature is made of the same pieces every time. The one new
+option, `inputs`, is explained below.
 
 | Piece | Loans | Lesson |
 |---|---|---|
@@ -31,28 +31,30 @@ There is almost nothing new: that is the point. A new feature is the same pieces
 EXISTS`, in its own folder `application/models/Loans/`. The deploy step runs every `create_db.sql` on the server
 (lesson 14). Once `loans` holds data, a change to it is a migration (lesson 05), never an edit of this script.
 
-**A new resource, new scopes.** Loans get `loans:read` and `loans:write` instead of reusing `books:*`: a token for the
+**A new resource, new scopes.** Loans get `loans:read` and `loans:write` instead of reusing `books:*`. A token for the
 catalog does not see loans, and a "loans desk" token can lend books without changing the catalog. The capabilities
-are not `public` (a visitor sees no loans) and have no `level` (any signed-in person may lend).
+are not `public`, so a visitor sees no loans, and they have no `level`, so any signed-in person may lend.
 
-**409 Conflict.** `ServiceError::conflict('...')` refuses a call that clashes with the current state: lending a book
-that is already lent. It answers `409`, "not now", unlike `422` (the inputs are wrong) and `404` (no such thing).
+**409 Conflict.** `ServiceError::conflict('...')` refuses a call that clashes with the current state, such as lending a
+book that is already lent. It answers `409`, which means "not now". That is unlike `422`, which means the inputs are
+wrong, and `404`, which means there is no such thing.
 
-**A computed value.** The caller gives a number of `days` (1 to 60, 14 when empty); the capability computes the due
-date, `due_on`. The rule lives in one place: the page, a script and an agent get the same due date.
+**A computed value.** The caller gives a number of `days` (1 to 60, 14 when empty), and the capability computes the due
+date, `due_on`. The rule lives in one place, so the page, a script and an agent get the same due date.
 
-**`inputs`: values only the server sets.** The loans page lets a librarian type any borrower. A member who clicks **Borrow
-this book** on a book must not be able to borrow in someone else's name, so the form sends no name at all:
+**`inputs`, values only the server sets.** The loans page lets a librarian type any borrower. A member who clicks
+**Borrow this book** on a book must not be able to borrow in someone else's name, so the form sends no name at all.
+The route sets it instead, with
 `'inputs' => function () { return ['borrower' => Auth::user()->username ?? '', 'days' => 14]; }`. What `inputs` gives
 **replaces** what the form sent, and only route variables win over it. It is an array, or a function that returns one
-(it gets the form's fields). `lend_book` does not change: it still checks its rules and who calls it. A visitor gets
-`''`, and is refused before those rules run: `lend_book` is not public.
+(the function gets the form's fields). `lend_book` does not change, and it still checks its rules and who calls it. A
+visitor gets `''`, and is refused before those rules run, because `lend_book` is not public.
 
 `Auth::user()->username` is the member's email address (lesson 11), so `borrower` has room for 254 characters, and
 everyone who is signed in sees that address on the loans page. That is fine for a book club. In an app where people
 do not know each other, keep a display name in another column and show that.
 
-**Models and arrays.** `Loan::where(...)->first()` gives a `Loan` model: its columns are properties
+**Models and arrays.** `Loan::where(...)->first()` gives a `Loan` model, whose columns are properties
 (`$open->borrower`). `with('book')` adds the related row as an array (`$loan['book']['title']` in a view).
 `arrays()` keeps the rows as arrays, which a capability can add a value to (`overdue`).
 
@@ -62,9 +64,9 @@ do not know each other, keep a display name in another column and show that.
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - The table
+### Step 1. The table
 
-**File `application/models/Loans/create_db.sql`** (one row per loan; `returned_at` stays empty while the book is out):
+**File `application/models/Loans/create_db.sql`** (one row per loan, where `returned_at` stays empty while the book is out):
 
 ```sql
 /* Loans: who borrowed which book, the first version of the table.
@@ -88,8 +90,8 @@ CREATE TABLE IF NOT EXISTS loans (
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 ```
 
-- `book_id` is a foreign key to `books`; `ON DELETE CASCADE`: deleting a book deletes its loans.
-- `due_on` is a `DATE` (no time); `returned_at` is `NULL` until the book comes back.
+- `book_id` is a foreign key to `books`. With `ON DELETE CASCADE`, deleting a book deletes its loans.
+- `due_on` is a `DATE` (no time), and `returned_at` is `NULL` until the book comes back.
 
 Run it:
 ```bash
@@ -109,7 +111,7 @@ created_at	datetime	NO		CURRENT_TIMESTAMP	DEFAULT_GENERATED
 modified_at	datetime	NO		CURRENT_TIMESTAMP	DEFAULT_GENERATED on update CURRENT_TIMESTAMP
 ```
 
-### Step 2 - The model
+### Step 2. The model
 
 **File `application/models/Loans/Loan.php`**:
 
@@ -133,14 +135,15 @@ class Loan extends Model {
 }
 ```
 
-### Step 3 - The three capabilities
+### Step 3. The three capabilities
 
 ```bash
 docker compose exec dev-box php caligrafer.php service Loans/LendBook --scope loans:write
 docker compose exec dev-box php caligrafer.php service Loans/ReturnBook --scope loans:write
 docker compose exec dev-box php caligrafer.php service Loans/ListLoans --scope loans:read --read-only
 ```
-Each prints ` Created application/services/Loans/<Name>.php: capability '<name>' (scope ...)`. Replace their content:
+Each prints ` Created application/services/Loans/<Name>.php: capability '<name>' (scope ...)`. Replace their content
+with the files below.
 
 **File `application/services/Loans/LendBook.php`**:
 
@@ -256,12 +259,13 @@ class ListLoans extends Service
 
 What to notice:
 - `exists,books.id` refuses a book that does not exist before `handle()` runs (lesson 05).
-- The open loan of a book is the one with no `returned_at`: `whereNull('returned_at')`. One open loan per book, or
-  `conflict`.
-- `update()` has a `where`: it changes only that loan.
-- `list_loans` runs two queries whatever the number of loans: the loans, then their books (`with('book')`).
+- The open loan of a book is the one with no `returned_at`, found with `whereNull('returned_at')`. A book has one open
+  loan at most, or the call is a `conflict`.
+- `update()` has a `where`, so it changes only that loan.
+- `list_loans` runs two queries whatever the number of loans. The first finds the loans, and the second their books
+  (`with('book')`).
 
-Try them from the command line (full access, like any command on your computer):
+Try them from the command line, which has full access, like any command on your computer:
 ```bash
 docker compose exec dev-box php caligrafer.php call lend_book book_id=42 borrower= days=90
 ```
@@ -280,11 +284,11 @@ Expected:
 }
 ```
 
-### Step 4 - The routes
+### Step 4. The routes
 
 In `application/config/routing/web.php`, add the `// LOANS` block above `// MUST NOT BE REMOVED`. The file is then:
 
-**File `application/config/routing/web.php`** (the `// LOANS` block: a page, three forms, three REST routes):
+**File `application/config/routing/web.php`** (the `// LOANS` block, with a page, three forms and three REST routes):
 
 ```php
 <?php
@@ -406,16 +410,16 @@ catch (Exception $e) {
 }
 ```
 
-- `/loans` is `signedIn` and `comeBack`: a visitor goes to `/login?return=%2Floans` and comes back here. Its data comes
-  from `list_loans` and `list_books` (for the list of books of the form).
-- `Route::form('/loans', 'lend_book', ...)`: the flash message fills `{borrower}` and `{due_on}` from the answer.
-- `/loans/{book_id}/return`: the route variable `{book_id}` is the input of `return_book`, on the page as on REST.
-- `/books/{book_id}/borrow`: the route gives `book_id`, `inputs` gives the borrower and the days. The browser sends
-  nothing but its token.
+- `/loans` is `signedIn` and `comeBack`, so a visitor goes to `/login?return=%2Floans` and comes back here. Its data
+  comes from `list_loans` and `list_books` (for the list of books of the form).
+- In `Route::form('/loans', 'lend_book', ...)`, the flash message fills `{borrower}` and `{due_on}` from the answer.
+- In `/loans/{book_id}/return`, the route variable `{book_id}` is the input of `return_book`, on the page as on REST.
+- In `/books/{book_id}/borrow`, the route gives `book_id`, and `inputs` gives the borrower and the days. The browser
+  sends nothing but its token.
 
-### Step 5 - The page
+### Step 5. The page
 
-**File `application/views/Loans/index.pug`** (the parts of lesson 06: a title band, a form, rows, an empty state):
+**File `application/views/Loans/index.pug`** (the parts of lesson 06, which are a title band, a form, rows and an empty state):
 
 ```pug
 extends ../default/master/site
@@ -484,7 +488,7 @@ block content
                 a(href="{$home}books") All books
 ```
 
-On the page of a book, add the **Borrow this book** form, under the edit form. The file is then:
+On the page of a book, add the **Borrow this book** form under the edit form. The file is then:
 
 **File `application/views/Bookshelf/book.pug`** (one more form, for people signed in):
 
@@ -563,35 +567,37 @@ block content
                 a(href="{$home}books") All books
 ```
 
-As a visitor:
+Try it as a visitor:
 ```bash
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" http://localhost:8080/loans
 ```
-Expected: `302 http://localhost:8080/login?return=%2Floans`. Open that address and sign in as reader1: you are on
-http://localhost:8080/loans:
-1. **Loans**, the form, and `Every book is on the shelf.`
-2. Choose *Invisible Cities*, borrower `Sam`, days `7`, **Lend**: `Lent to Sam until 2026-11-14` (today plus 7 days:
-   your date), and the row *Invisible Cities*, `Sam, due 2026-11-14`, with a **Returned** button.
-3. Lend *Invisible Cities* again, to `Alex`: `This book is already lent to Sam` under the form.
-4. Leave the borrower empty and type `90` days: `The Borrower field is required` and
-   `The Days field needs to be a numeric value, equal to, or lower than 60` under the fields, and what you typed is
-   still there.
-5. Open *Invisible Cities* and click **Borrow this book**: `This book is already lent to Sam`, on that page.
-6. Open *A Wizard of Earthsea* and click **Borrow this book**: you land on the loans with `It is yours until <today plus
-   14 days>`, and the row says `reader1@example.com`. Click **Returned**: `Returned by reader1@example.com`.
+Expected: `302 http://localhost:8080/login?return=%2Floans`. Open that address and sign in as reader1. You land on
+http://localhost:8080/loans, where you try the page:
+1. You see **Loans**, the form, and `Every book is on the shelf.`
+2. Choose *Invisible Cities*, borrower `Sam`, days `7`, and click **Lend**. The page says `Lent to Sam until 2026-11-14`
+   (today plus 7 days, so your date differs) and shows the row *Invisible Cities*, `Sam, due 2026-11-14`, with a
+   **Returned** button.
+3. Lend *Invisible Cities* again, to `Alex`. `This book is already lent to Sam` appears under the form.
+4. Leave the borrower empty and type `90` days. `The Borrower field is required` and
+   `The Days field needs to be a numeric value, equal to, or lower than 60` appear under the fields, and what you typed
+   is still there.
+5. Open *Invisible Cities* and click **Borrow this book**. `This book is already lent to Sam` appears on that page.
+6. Open *A Wizard of Earthsea* and click **Borrow this book**. You land on the loans with `It is yours until <today plus
+   14 days>`, and the row says `reader1@example.com`. Click **Returned**, and the page says
+   `Returned by reader1@example.com`.
 
-### Step 6 - REST, with the right scopes
+### Step 6. REST, with the right scopes
 
-A token for the loans desk (`books:read` to find books, `loans:*` for every action on loans; the quotes keep zsh away
-from the `*`):
+Create a token for the loans desk. It gets `books:read` to find books and `loans:*` for every action on loans. The
+quotes keep zsh away from the `*`.
 ```bash
 docker compose exec dev-box php caligrafer.php token create "loans desk" --scopes "books:read,loans:*"
 ```
 Expected: ` Token #6 "loans desk" created with books:read loans:*` (#6 if you ran the smoke test once with
-`READ_TOKEN` in lesson 12), then the token: `read -rs DESK`, paste it. Keep `$WRITER` (the "Claude Code" token #3)
-too.
+`READ_TOKEN` in lesson 12), then the token. Run `read -rs DESK` and paste it. Keep `$WRITER` (the "Claude Code" token
+#3) too.
 
-Who may read the loans:
+Check who may read the loans:
 ```bash
 curl -s -H "Accept: application/json" -w " [%{http_code}]\n" http://localhost:8080/api/loans
 curl -s -H "Accept: application/json" -H "Authorization: Bearer $WRITER" -w " [%{http_code}]\n" http://localhost:8080/api/loans
@@ -611,21 +617,21 @@ Expected (your dates differ):
 {"data":{"id":3,"book_id":3,"borrower":"Ana","due_on":"2026-11-10","returned_at":null,"created_at":"2026-11-07 23:58:18","modified_at":"2026-11-07 23:58:18","book":{"id":3,"title":"Kindred","published_year":1979,...}}} [201]
 {"error":{"code":"conflict","message":"This book is already lent to Ana"}} [409]
 ```
-The list, a return, and the same return again:
+Then read the list, return the book, and return it again:
 ```bash
 curl -s -H "Accept: application/json" -H "Authorization: Bearer $DESK" http://localhost:8080/api/loans
 curl -s -X POST -H "Accept: application/json" -H "Authorization: Bearer $DESK" -w " [%{http_code}]\n" http://localhost:8080/api/books/3/return
 curl -s -X POST -H "Accept: application/json" -H "Authorization: Bearer $DESK" -w " [%{http_code}]\n" http://localhost:8080/api/books/3/return
 ```
-Expected: the two loans, the soonest due first (Kindred, due in 3 days, then Invisible Cities), each with
-`"overdue":false` and its `book`; then the loan of Kindred
-with a `returned_at` and `[201]` (a POST that changes data); then
-`{"error":{"code":"not_found","message":"Book #3 is not lent"}} [404]`. The loans desk cannot change the catalog:
+The first command lists the two loans, the soonest due first (Kindred, due in 3 days, then Invisible Cities), each
+with `"overdue":false` and its `book`. The second answers the loan of Kindred with a `returned_at` and `[201]`, because
+it is a POST that changes data. The third answers
+`{"error":{"code":"not_found","message":"Book #3 is not lent"}} [404]`. The loans desk cannot change the catalog, so
 `POST /api/books` with `$DESK` answers `This needs the scope books:write` (403).
 
-### Step 7 - The agent at the loans desk
+### Step 7. The agent at the loans desk
 
-The tools of the loans desk token:
+List the tools of the loans desk token:
 ```bash
 curl -s -X POST -H "Content-Type: application/json" -H "Accept: application/json" -H "Authorization: Bearer $DESK" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp | grep -o '"name":"[a-z_]*"'
 ```
@@ -644,10 +650,10 @@ The three loan tools appeared without one line for MCP. Lend Kindred to Ana agai
 ```bash
 curl -s -X POST -H "Content-Type: application/json" -H "Accept: application/json" -H "Authorization: Bearer $DESK" -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"lend_book","arguments":{"book_id":3,"borrower":"Ana","days":3}}}' http://localhost:8080/mcp
 ```
-Expected: `"isError":false` and the loan, due in 3 days. Reload http://localhost:8080/loans: Kindred and Invisible
+Expected: `"isError":false` and the loan, due in 3 days. Reload http://localhost:8080/loans, and Kindred and Invisible
 Cities are out.
 
-The audit log:
+Now read the audit log:
 ```bash
 docker compose exec dev-box php caligrafer.php audit --limit 6
 ```
@@ -660,12 +666,12 @@ Expected (your times differ):
  2026-11-07 23:58:18  rest  token  6            lend_book                    conflict  This book is already lent to Ana
  2026-11-07 23:58:18  rest  token  6            lend_book                    ok
 ```
-Every change and refusal of the loans desk, through REST and MCP, under one number. The successful `list_loans` calls
-are not there: reads are logged only when refused.
+Every change and refusal of the loans desk, through REST and MCP, is there under one number. The successful
+`list_loans` calls are not, because reads are logged only when refused.
 To let Claude Code run the desk, connect it with this token (lesson 11 showed how to switch), start a new `claude`
 session in `bookshelf` and ask `Which books are lent right now, and when are they due?`
 
-### Step 8 - The clients, the tests
+### Step 8. The clients and the tests
 
 ```bash
 docker compose exec dev-box php caligrafer.php client
@@ -673,9 +679,9 @@ docker compose exec dev-box php caligrafer.php client public/bookshelf-spa/src/c
 docker compose exec dev-box php caligrafer.php test
 bash qa/bookshelf/smoke.sh
 ```
-Expected: `... written: 25 capabilities ...` twice (`lendBook`, `listLoans`, `returnBook` are new), then
-`OK (7 tests, 16 assertions)` and `All checks passed.` Rebuild the SPA so that its `dist/` has the new client:
-`cd public/bookshelf-spa && npm run build && cd ../..`.
+Expected: `... written: 27 capabilities ...` twice (`lendBook`, `listLoans`, `returnBook` are new), then
+`OK (7 tests, 16 assertions)` and `All checks passed.` Rebuild the SPA with
+`cd public/bookshelf-spa && npm run build && cd ../..`, so that its `dist/` has the new client.
 
 > **If it doesn't work**
 >
@@ -683,11 +689,11 @@ Expected: `... written: 25 capabilities ...` twice (`lendBook`, `listLoans`, `re
 > |---|---|---|
 > | `capabilities` does not list `lend_book` | The file is not in `application/services/Loans/`, or the class name differs from the file name | Compare with step 3 |
 > | `Table 'caligrafy.loans' doesn't exist` | Step 1 was skipped | Run the `sql` command of step 1 |
-> | `Cannot use object of type Loan as array` | `$open['borrower']` on a model | A model's columns are properties: `$open->borrower`; or add `arrays()` to the query |
+> | `Cannot use object of type Loan as array` | `$open['borrower']` on a model | A model's columns are properties, so write `$open->borrower`, or add `arrays()` to the query |
 > | `zsh: no matches found: books:read,loans:*` | zsh reads the `*` | Quote the scopes |
-> | `403 This needs the scope loans:write` with the loans desk token | The token has other scopes | `token list` shows them; create it again, revoke the old one |
+> | `403 This needs the scope loans:write` with the loans desk token | The token has other scopes | `token list` shows them. Create it again, and revoke the old one |
 > | `POST /api/books/3/return` answers 422 with `book_id` | The route variable is not `{book_id}` | Compare with step 4 |
-> | `due_on` is a day off | The due date uses the PHP time zone (`SERVER_TIMEZONE` in `.env`) | Normal near midnight; set `SERVER_TIMEZONE` to yours |
+> | `due_on` is a day off | The due date uses the PHP time zone (`SERVER_TIMEZONE` in `.env`) | This is normal near midnight. Set `SERVER_TIMEZONE` to yours |
 > | The page shows `Every book is on the shelf.` after a lend over REST | The page was not reloaded | Reload it |
 
 ---
@@ -696,18 +702,18 @@ Expected: `... written: 25 capabilities ...` twice (`lendBook`, `listLoans`, `re
 
 - [ ] The two model files, the three capabilities, `web.php`, `Loans/index.pug` and `Bookshelf/book.pug` are identical
       to the File blocks.
-- [ ] No controller, no SQL string in a capability, no `public: true` on a loan capability.
-- [ ] `/loans` sends visitors to `/login?return=%2Floans`; reader1 lends, gets the conflict and the field messages on
-      the page.
-- [ ] **Borrow this book** lends the book to reader1, for 14 days, and says `already lent` on a book that is out.
-- [ ] REST: 401 for a visitor, 403 for the "Claude Code" token, 201, 409, 404 for the loans desk token.
-- [ ] `tools/list` of the loans desk token has `lend_book`, `list_loans`, `return_book`; the audit log shows
+- [ ] There is no controller, no SQL string in a capability, and no `public: true` on a loan capability.
+- [ ] `/loans` sends visitors to `/login?return=%2Floans`. reader1 lends, and gets the conflict and the field messages
+      on the page.
+- [ ] **Borrow this book** lends the book to reader1 for 14 days, and says `already lent` on a book that is out.
+- [ ] REST answers 401 for a visitor and 403 for the "Claude Code" token, and 201, 409 and 404 for the loans desk token.
+- [ ] The `tools/list` of the loans desk token has `lend_book`, `list_loans` and `return_book`, and the audit log shows
       `mcp token 6 lend_book ok`.
-- [ ] Both clients have 25 capabilities; the tests and the smoke test pass.
+- [ ] Both clients have 27 capabilities, and the tests and the smoke test pass.
 
 ## With Claude
 
-In `claude`, in the `bookshelf` folder:
+In `claude`, in the `bookshelf` folder, send this request:
 ```text
 Add Loans to Bookshelf, capabilities first, no controller.
 1. application/models/Loans/create_db.sql: CREATE TABLE IF NOT EXISTS loans (id, book_id INT UNSIGNED FK to books
@@ -733,10 +739,10 @@ Add Loans to Bookshelf, capabilities first, no controller.
 
 **Check** before you accept:
 - [ ] Steps 5 to 8 give the same results with Claude's files.
-- [ ] The scopes are `loans:read` and `loans:write`; nothing is `public`.
-- [ ] The Borrow form has no borrower field: the name comes from `inputs` in `web.php`.
-- [ ] No `Database::execute()` with SQL strings, no query inside a `foreach`.
-- [ ] `create_db.sql` is a new file in `application/models/Loans/`; `Bookshelf/create_db.sql` did not change.
+- [ ] The scopes are `loans:read` and `loans:write`, and nothing is `public`.
+- [ ] The Borrow form has no borrower field, because the name comes from `inputs` in `web.php`.
+- [ ] There is no `Database::execute()` with SQL strings, and no query inside a `foreach`.
+- [ ] `create_db.sql` is a new file in `application/models/Loans/`, and `Bookshelf/create_db.sql` did not change.
 - [ ] Claude created no token and printed none.
 
 Then create the loans desk token yourself (step 6).
@@ -751,14 +757,14 @@ git commit -m "Lesson 13: loans, everywhere"
 git tag lesson-13
 ```
 Reference: [`checkpoints/lesson-13`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-13).
-After copying a checkpoint, run the `sql` command of step 1. Learn more:
+After copying a checkpoint, run the `sql` command of step 1. To learn more, read
 [Queries](https://github.com/caligrafy/caligrafy-quill/wiki/Queries) and
 [Declarative routes](https://github.com/caligrafy/caligrafy-quill/wiki/Declarative-Routes).
 
 ## Exercise
 
-1. Add a read-only capability `popular_books` (scope `loans:read`): the 5 books lent most often, returned or not, with
-how many times. Use `withCount()` of the query builder, and call it from the command line.
+1. Add a read-only capability `popular_books` (scope `loans:read`) that lists the 5 books lent most often, returned or
+not, with how many times. Use `withCount()` of the query builder, and call it from the command line.
 2. A `Route::form` can send people to another site afterwards, as a payment page does. Add a form on
 `/books/{book_id}/lookup` that lends the book to `Open Library` for 1 day, then goes to
 `https://openlibrary.org/search?q=<the title>`. Which options do you use?
@@ -768,7 +774,7 @@ how many times. Use `withCount()` of the query builder, and call it from the com
 ```bash
 docker compose exec dev-box php caligrafer.php service Loans/PopularBooks --scope loans:read --read-only
 ```
-`application/services/Loans/PopularBooks.php`:
+Then write `application/services/Loans/PopularBooks.php`:
 ```php
 <?php
 
@@ -797,20 +803,21 @@ class PopularBooks extends Service
 ```bash
 docker compose exec dev-box php caligrafer.php call popular_books
 ```
-answers Kindred with `"loans_count": 2`, then A Wizard of Earthsea and Invisible Cities with `1`, then two books with
-`0`, each group in title order. The count is not a column of the SQL, so `orderBy('loans_count')` fails (`Unknown column 'loans_count'`): sort after
-`get()`. `withCount('loans')` finds the table `loans` and its column `book_id` by convention. Not in the checkpoint:
-delete the file before you commit.
+The call answers Kindred with `"loans_count": 2`, then A Wizard of Earthsea and Invisible Cities with `1`, then two
+books with `0`, each group in title order. The count is not a column of the SQL, so `orderBy('loans_count')` fails
+(`Unknown column 'loans_count'`), and you sort after `get()` instead. `withCount('loans')` finds the table `loans` and
+its column `book_id` by convention. The file is not in the checkpoint, so delete it before you commit.
 
-For the second exercise, `inputs` for the two values and a function for `success`, which gets the answer of `lend_book`,
-its book included:
+For the second exercise, you use `inputs` for the two values and a function for `success`, which gets the answer of
+`lend_book`, its book included:
 ```php
     Route::form('/books/{book_id}/lookup', 'lend_book', ['inputs' => ['borrower' => 'Open Library', 'days' => 1], 'success' => function ($loan) { return 'https://openlibrary.org/search?q=' . rawurlencode($loan['book']['title']); }]);
 ```
-The form answers `302 https://openlibrary.org/search?q=The%20Left%20Hand%20of%20Darkness` for book 2. A real payment page
-comes from your provider in the capability's answer: `'success' => function ($answer) { return $answer['url']; }`, a
-function because a `{placeholder}` in `success` is encoded for a path. Not in the checkpoint either.
+The form answers `302 https://openlibrary.org/search?q=The%20Left%20Hand%20of%20Darkness` for book 2. A real payment
+page comes from your provider in the capability's answer, so you write
+`'success' => function ($answer) { return $answer['url']; }`. It is a function because a `{placeholder}` in `success`
+is encoded for a path. This route is not in the checkpoint either.
 </details>
 
 ---
-Previous: [Lesson 12 - Ship it: tests, review, doctor](12-Ship-It) · Next: [Lesson 14 - Put it online](14-Put-It-Online)
+**Previous.** [Lesson 12. Ship it, with tests, a review and the doctor](12-Ship-It) · **Next.** [Lesson 14. Put it online](14-Put-It-Online)

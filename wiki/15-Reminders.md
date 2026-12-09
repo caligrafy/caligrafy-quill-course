@@ -1,50 +1,52 @@
-# Lesson 15 - Reminders: a job and notifications
+# Lesson 15. Reminders, a job and notifications
 
-**In this lesson** Bookshelf works on its own: every morning at 8 it looks for the books due today and the late ones,
-and tells the administrators on their phone or computer, even with Bookshelf closed, and by email. You write one
-capability, put it on a timer in `application/config/schedule.php`, turn on notifications, and give the loans page two
-buttons: **Turn on reminders on this device**, and **Send the reminders now**, which hands the work to the **queue**.
+**In this lesson** Bookshelf works on its own. Every morning at 8, it looks for the books due today and the late ones,
+and it tells the administrators on their phone or computer, even with Bookshelf closed, and by email. You write one
+capability, put it on a timer in `application/config/schedule.php` and turn on notifications. Then you give the loans
+page two buttons. **Turn on reminders on this device** turns notifications on, and **Send the reminders now** hands
+the work to the **queue**.
 
-**Before you start:** lesson 14 is done (tag `lesson-14`), `docker compose ps` shows the 3 containers running, and you
+**Before you start.** Lesson 14 is done (tag `lesson-14`), `docker compose ps` shows the 3 containers running, and you
 can sign in as `reader1`, an administrator since lesson 11. Kindred and Invisible Cities are lent (lesson 13).
 
-**Time:** 45 minutes.
+**Time.** 45 minutes.
 
 ---
 
 ## New concepts
 
 **A scheduled job** runs a capability on a timer, with no page open. One file, `application/config/schedule.php`,
-names each job, its capability, its inputs and its rhythm: `every` (`1m`, `5m`, `10m`, `15m`, `30m`, `1h`, `6h`,
-`12h`, `1d`, always UTC) or `cron` (five fields: minute, hour, day of the month, month, day of the week) with a
-`timezone`. Nobody is signed in when a job runs: it calls the capability with full access, and the audit log records it
-as `schedule <job name>`. The capability finds the people it works for itself.
+names each job, its capability, its inputs and its rhythm. The rhythm is either `every` (`1m`, `5m`, `10m`, `15m`,
+`30m`, `1h`, `6h`, `12h`, `1d`, always UTC) or `cron` with a `timezone`. A `cron` has five fields, which are the
+minute, the hour, the day of the month, the month and the day of the week. Nobody is signed in when a job runs, so it
+calls the capability with full access, and the audit log records it as `schedule <job name>`. The capability finds the
+people it works for itself.
 
-**A notification** reaches someone who has no page open: `Caligrafy\Notify::user($userId, $message)` sends it on every
+**A notification** reaches someone who has no page open. `Caligrafy\Notify::user($userId, $message)` sends it on every
 channel that person turned on:
-- **web push**: a browser or an installed app that allowed it, through the push service of the browser. It needs a pair
-  of keys (VAPID) in `.env`, made once by `php caligrafer.php notify keys`;
-- **email**: an address the person confirmed, once `MAIL_*` is set in `.env`.
+- **web push** reaches a browser or an installed app that allowed it, through the push service of the browser. It
+  needs a pair of keys (VAPID) in `.env`, made once by `php caligrafer.php notify keys`.
+- **email** reaches an address the person confirmed, once `MAIL_*` is set in `.env`.
 
-It refuses a message that is too long (`title` 80, `body` 300 characters) and sends at most `NOTIFY_RATE_PER_HOUR`
-(30) messages per person and hour. `public/js/notify.js` turns push on in a page: `Notify.enable()` asks the browser's
-permission, which a browser grants only after a click.
+It refuses a message that is too long (`title` 80, `body` 300 characters), and it sends at most
+`NOTIFY_RATE_PER_HOUR` (30) messages per person and hour. `public/js/notify.js` turns push on in a page.
+`Notify.enable()` asks for the browser's permission, which a browser grants only after a click.
 
-**The queue** runs work in the background: `Caligrafy\Queue::push('remind_loans')` records a **job** (a capability and
-its inputs) and returns at once; a **worker** runs it a moment later, and tries again (3 times by default) when it
-fails. A page stays fast, and a slow delivery never makes a visitor wait. The worker is the framework's capability
+**The queue** runs work in the background. `Caligrafy\Queue::push('remind_loans')` records a **job** (a capability and
+its inputs) and returns at once. A **worker** runs it a moment later, and it tries again (3 times by default) when the
+job fails. A page stays fast, and a slow delivery never makes a visitor wait. The worker is the framework's capability
 `queue_work`, put on the timer like any job.
 
 | | Who starts it | Who is signed in | Where the result shows |
 |---|---|---|---|
 | A page | someone opening it | that person | the page |
-| A job of the queue | your code (`Queue::push`) | nobody: full access | what the capability does |
-| A scheduled job | the clock | nobody: full access | what the capability does |
+| A job of the queue | your code (`Queue::push`) | nobody, full access | what the capability does |
+| A scheduled job | the clock | nobody, full access | what the capability does |
 | A notification | your code (often a job) | not needed | the device, the inbox |
 
 **Who runs the clock.** On your computer, the `scheduler` container of `docker-compose.yaml` runs
-`php caligrafer.php schedule work`: every minute, the jobs that are due. Online, Caligrafy Cloud reads the jobs from the
-`caligrafy-schedule` line that the deploy step prints (lesson 14) and runs them.
+`php caligrafer.php schedule work`, which runs the jobs that are due every minute. Online, Caligrafy Cloud reads the
+jobs from the `caligrafy-schedule` line that the deploy step prints (lesson 14) and runs them.
 
 ---
 
@@ -52,13 +54,13 @@ fails. A page stays fast, and a slow delivery never makes a visitor wait. The wo
 
 Run every command from the `bookshelf` folder.
 
-### Step 1 - The capabilities
+### Step 1. The capabilities
 
 ```bash
 docker compose exec dev-box php caligrafer.php service Loans/RemindLoans --scope loans:write
 docker compose exec dev-box php caligrafer.php service Loans/SendReminders --scope loans:write
 ```
-Replace their content:
+Replace their content.
 
 **File `application/services/Loans/RemindLoans.php`** (counts the loans with the query builder, then notifies each administrator):
 
@@ -108,7 +110,7 @@ class RemindLoans extends Service
 }
 ```
 
-**File `application/services/Loans/SendReminders.php`** (the button: the same work, in the queue):
+**File `application/services/Loans/SendReminders.php`** (the button, which does the same work in the queue):
 
 ```php
 <?php
@@ -135,15 +137,15 @@ class SendReminders extends Service
 }
 ```
 
-- `level: 1`: only administrators, and the jobs (full access), may call them.
-- `count()` asks MySQL for the number (`SELECT COUNT(*)`): no row is read.
-- `remind_loans` notifies every user with `permissions` 1 or more, never "the signed-in user": nobody is signed in when
-  the clock runs it.
+- With `level: 1`, only administrators, and the jobs (full access), may call them.
+- `count()` asks MySQL for the number (`SELECT COUNT(*)`), so no row is read.
+- `remind_loans` notifies every user with `permissions` 1 or more, never "the signed-in user", because nobody is
+  signed in when the clock runs it.
 - `send_reminders` only pushes `remind_loans` to the queue and returns the number of the job.
 
-### Step 2 - The schedule
+### Step 2. The schedule
 
-**File `application/config/schedule.php`** (two jobs: the reminders every morning, the queue every minute):
+**File `application/config/schedule.php`** (two jobs, the reminders every morning and the queue every minute):
 
 ```php
 <?php
@@ -159,37 +161,39 @@ return array(
 ```bash
 docker compose exec dev-box php caligrafer.php schedule list
 ```
-Expected:
+You should see this:
 ```text
  remind-loans             0 8 * * *      remind_loans             America/New_York, timeout 55s
  queue                    every 1m       queue_work               UTC, timeout 55s
 ```
 `schedule list --json` prints what a host reads (`{"version":1,"jobs":[...]}`).
 
-### Step 3 - Notifications
+### Step 3. Notifications
 
-The tables of the framework (the notification tables are among them; it never deletes anything), then the web push
-keys, **once** (new keys would cut off every device that turned push on). Web push needs its library, added once
-(since 2.26.0 it is not in every project; commit `composer.json` and `composer.lock` with the rest):
+Web push needs its library, which you add once. Since 2.26.0 it is not in every project, so commit `composer.json` and
+`composer.lock` with the rest. Then create the tables of the framework. The notification tables are among them, and
+the command never deletes anything. Finally, make the web push keys **once**, because new keys would cut off every
+device that turned push on:
 ```bash
 docker compose exec dev-box php caligrafer.php add push
 docker compose exec dev-box php caligrafer.php platform install
 docker compose exec dev-box php caligrafer.php notify keys --subject mailto:you@example.com
 ```
-Expected:
+You should see this:
 ```text
  Framework tables ready: caligrafy_tokens, caligrafy_audit, caligrafy_job_runs, the notifications tables, caligrafy_jobs, caligrafy_cache, caligrafy_migrations and Snap's tables
 
  Web push keys written to .env (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT=mailto:you@example.com). Keep them: new keys cut off every subscribed browser
 ```
-The subject is a contact for the push services: a `mailto:` address or an `https://` address. Run the command again:
-`The web push keys are already in .env: kept ...`. The pages that notification emails link to (confirm an address,
-unsubscribe) are already there: `Route::notifications();` in `web.php`, since lesson 01.
+The subject is a contact for the push services, either a `mailto:` address or an `https://` address. Run the command
+again, and it answers `The web push keys are already in .env: kept ...`. The pages that notification emails link to
+(confirm an address, unsubscribe) are already there, because `web.php` has had `Route::notifications();` since
+lesson 01.
 
-### Step 4 - The buttons
+### Step 4. The buttons
 
 In `application/config/routing/web.php`, add the route of **Send the reminders now** in the `// LOANS` block, after
-the return form. The file is then:
+the return form. The file is then as follows.
 
 **File `application/config/routing/web.php`** (`Route::form('/loans/remind', 'send_reminders', ...)`):
 
@@ -315,7 +319,7 @@ catch (Exception $e) {
 ```
 
 In `application/views/Loans/index.pug`, add the **Reminders** band at the end of `block content`, and a
-`block additional_scripts` that loads `notify.js` for administrators. The file is then:
+`block additional_scripts` that loads `notify.js` for administrators. The file is then as follows.
 
 **File `application/views/Loans/index.pug`** (the Reminders band and its script, for administrators):
 
@@ -418,36 +422,37 @@ block additional_scripts
             })();
 ```
 
-Regenerate both clients (27 capabilities: `remindLoans` and `sendReminders` are new):
+Regenerate both clients. They now have 29 capabilities, and `remindLoans` and `sendReminders` are new:
 ```bash
 docker compose exec dev-box php caligrafer.php client
 docker compose exec dev-box php caligrafer.php client public/bookshelf-spa/src/capabilities.js
 ```
 
-### Step 5 - Try it
+### Step 5. Try it
 
 Make Kindred due today and Invisible Cities late (the password warning is harmless):
 ```bash
 docker compose exec mysql mysql -uroot -proot caligrafy -e "UPDATE loans SET due_on = CURDATE() WHERE book_id = 3 AND returned_at IS NULL; UPDATE loans SET due_on = CURDATE() - INTERVAL 2 DAY WHERE book_id = 5 AND returned_at IS NULL"
 ```
-1. Sign in as reader1 and open http://localhost:8080/loans: Invisible Cities says `Sam, due <two days ago> · late`.
-   Under **Reminders**, click **Turn on reminders on this device** and allow notifications when the browser asks: the
-   line says `Reminders are on, on this device.`
+1. Sign in as reader1 and open http://localhost:8080/loans. Invisible Cities says `Sam, due <two days ago> · late`.
+   Under **Reminders**, click **Turn on reminders on this device** and allow notifications when the browser asks. The
+   line then says `Reminders are on, on this device.`
 2. Run the morning job now instead of waiting for 8:00:
    ```bash
    docker compose exec dev-box php caligrafer.php schedule run remind-loans
    ```
-   Expected: ` remind-loans: ok`, and the notification **2 books to bring back**, `1 due today, 1 late. Open the loans
-   to see who has them.`, even with the Bookshelf tab closed. Click it: the loans page opens (signed out, you sign in
-   first and come back to it: `comeBack`, lesson 13).
-3. `docker compose exec dev-box php caligrafer.php call remind_loans` shows what it did:
+   You should see ` remind-loans: ok` and get the notification **2 books to bring back**, `1 due today, 1 late. Open
+   the loans to see who has them.`, even with the Bookshelf tab closed. Click it, and the loans page opens. If you are
+   signed out, you sign in first and come back to it (`comeBack`, lesson 13).
+3. `docker compose exec dev-box php caligrafer.php call remind_loans` shows what it did, which is
    `"due": 1, "late": 1, "notified": 1` (`0` when no device and no confirmed email is on).
-4. Click **Send the reminders now**: `The reminders are on their way (job 1)`. The job waits in the queue:
+4. Click **Send the reminders now**, and the page says `The reminders are on their way (job 1)`. The job waits in the
+   queue until a worker runs it:
    ```bash
    docker compose exec dev-box php caligrafer.php queue status
    docker compose exec dev-box php caligrafer.php queue work --once
    ```
-   Expected:
+   You should see this:
    ```text
     1 pending, 0 running, 0 done, 0 failed
 
@@ -455,46 +460,48 @@ docker compose exec mysql mysql -uroot -proot caligrafy -e "UPDATE loans SET due
     #1 remind_loans: done
     1 done, 0 to try again, 0 failed
    ```
-   and the notification again.
-5. A test message without any loan: `docker compose exec dev-box php caligrafer.php notify test 1` sends one to user 1,
-   reader1, and prints `"push"`, the number of devices reached.
+   The notification arrives again.
+5. To send a test message without any loan, `docker compose exec dev-box php caligrafer.php notify test 1` sends one
+   to user 1, reader1, and prints `"push"`, the number of devices reached.
 
-Who did what:
+To see who did what, read the history and the audit log:
 ```bash
 docker compose exec dev-box php caligrafer.php schedule history
 docker compose exec dev-box php caligrafer.php audit --capability remind_loans --limit 3
 ```
-The history lists each run of a job with its outcome. The audit log (your times differ):
+The history lists each run of a job with its outcome. The audit log reads like this (your times differ):
 ```text
  2026-11-08 00:05:19  cli   queue  remind_loans #1 remind_loans                 ok
  2026-11-08 00:05:18  cli   cli    -            remind_loans                 ok
  2026-11-08 00:05:10  cli   schedule remind-loans remind_loans                 ok
 ```
-from the bottom: the morning job (`schedule`, its name), the `call` of the command line, and job 1 of the queue.
+Read it from the bottom. It shows the morning job (`schedule`, with its name), the `call` of the command line, and
+job 1 of the queue.
 
-Email works too once `MAIL_*` is set in `.env` and reader1 confirmed an address: `Notify.email('you@example.com')` in
-the browser's console on a Bookshelf page sends the confirmation link. The address someone signs in with (lesson 11) does
-not count: a notification goes only to an address that was confirmed through this link.
+Email works too, once `MAIL_*` is set in `.env` and reader1 has confirmed an address. `Notify.email('you@example.com')`
+in the browser's console on a Bookshelf page sends the confirmation link. The address someone signs in with
+(lesson 11) does not count, because a notification goes only to an address that was confirmed through this link.
 
-### Step 6 - Every minute, on its own
+### Step 6. Every minute, on its own
 
 Start the scheduler container (it was not started with the others):
 ```bash
 docker compose up -d scheduler
 docker compose logs scheduler
 ```
-Expected: ` Running the scheduled jobs every minute (Ctrl-C to stop)`. From now on the queue empties itself within a
-minute, and tomorrow at 8:00 New York time the reminders go out. Online, deploy (lesson 14): Caligrafy Cloud reads the
-two jobs from the deploy step's `caligrafy-schedule` line, and `cloud jobs bookshelf-sam` shows their last and next
-runs. Caligrafy Cloud also gives the online app its own `VAPID_*` keys (`cloud secret list bookshelf-sam` shows their
-names), so there is nothing to set for push online; your local keys stay in `.env`, never in git.
+You should see ` Running the scheduled jobs every minute (Ctrl-C to stop)`. From now on, the queue empties itself
+within a minute, and tomorrow at 8:00 New York time the reminders go out. To have the same online, deploy (lesson 14).
+Caligrafy Cloud reads the two jobs from the deploy step's `caligrafy-schedule` line, and `cloud jobs bookshelf-sam`
+shows their last and next runs. Caligrafy Cloud also gives the online app its own `VAPID_*` keys
+(`cloud secret list bookshelf-sam` shows their names), so there is nothing to set for push online. Your local keys
+stay in `.env`, never in git.
 
 > **If it doesn't work**
 >
 > | What you see | Cause | Fix |
 > |---|---|---|
 > | `Give the push services a contact: ...` | The subject is not `mailto:...` or `https://...` | `--subject mailto:you@example.com` |
-> | `schedule list` prints the problems of `schedule.php` | A typo in a field, or both `every` and `cron` | One of them per job; the names of step 2 |
+> | `schedule list` prints the problems of `schedule.php` | A typo in a field, or both `every` and `cron` | One of them per job, with the names of step 2 |
 > | `Push notifications are not set up on this app (php caligrafer.php notify keys)` under the button | Step 3 was skipped | Run `notify keys` |
 > | `Notifications are blocked in the settings of this browser.` | Notifications were refused once | Allow them in the site settings of the browser |
 > | `On iPhone and iPad, add Bookshelf to the Home Screen first.` | iOS sends push only to installed apps | Install it (lesson 10), open it from its icon |
@@ -507,10 +514,10 @@ names), so there is nothing to set for push online; your local keys stay in `.en
 ## Check
 
 - [ ] The two capabilities, `schedule.php`, `web.php` and `Loans/index.pug` are identical to the File blocks.
-- [ ] `schedule list` shows the two jobs; `schedule run remind-loans` prints `ok`.
-- [ ] `call remind_loans` counts 1 due and 1 late; the notification arrives on the device you turned on.
-- [ ] **Send the reminders now** queues job 1, and `queue work --once` runs it: `done`.
-- [ ] The scheduler container runs; `.env` (with the `VAPID_*` keys) is not committed.
+- [ ] `schedule list` shows the two jobs, and `schedule run remind-loans` prints `ok`.
+- [ ] `call remind_loans` counts 1 due and 1 late, and the notification arrives on the device you turned on.
+- [ ] **Send the reminders now** queues job 1, and `queue work --once` runs it to `done`.
+- [ ] The scheduler container runs, and `.env` (with the `VAPID_*` keys) is not committed.
 
 ## With Claude
 
@@ -528,9 +535,9 @@ notify keys --subject mailto:you@example.com. Do not print .env. No test file, n
 
 **Check** before you accept:
 - [ ] The capability works for every administrator, not for "the signed-in user" (a job has nobody signed in).
-- [ ] `schedule list` shows both jobs; `schedule run remind-loans` prints `ok`.
-- [ ] The button asks the browser's permission only when clicked.
-- [ ] `notify keys` ran once; no key appears in the chat or in a committed file.
+- [ ] `schedule list` shows both jobs, and `schedule run remind-loans` prints `ok`.
+- [ ] The button asks for the browser's permission only when clicked.
+- [ ] `notify keys` ran once, and no key appears in the chat or in a committed file.
 
 ---
 
@@ -542,8 +549,8 @@ git commit -m "Lesson 15: reminders"
 git tag lesson-15
 git push origin main --tags
 ```
-Reference: [`checkpoints/lesson-15`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-15).
-Learn more: [Scheduled jobs](https://github.com/caligrafy/caligrafy-quill/wiki/Scheduled-Jobs),
+The reference is [`checkpoints/lesson-15`](https://github.com/caligrafy/caligrafy-quill-course/tree/main/checkpoints/lesson-15).
+Learn more in [Scheduled jobs](https://github.com/caligrafy/caligrafy-quill/wiki/Scheduled-Jobs),
 [Notifications](https://github.com/caligrafy/caligrafy-quill/wiki/Notifications) and
 [Background jobs](https://github.com/caligrafy/caligrafy-quill/wiki/Background-Jobs).
 
@@ -554,8 +561,8 @@ line do you add to `return_book`, and what does the queued capability need?
 
 <details><summary>Show the solution</summary>
 
-A capability that sends one message, called by the queue, and one `Queue::push` in `return_book`.
-`application/services/Loans/NotifyReturn.php` (`php caligrafer.php service Loans/NotifyReturn --scope loans:write`):
+You need a capability that sends one message, called by the queue, and one `Queue::push` in `return_book`. Create
+`application/services/Loans/NotifyReturn.php` with `php caligrafer.php service Loans/NotifyReturn --scope loans:write`:
 ```php
 <?php
 
@@ -587,14 +594,15 @@ class NotifyReturn extends Service
     }
 }
 ```
-In `ReturnBook.php`, before the `return`, add `use Caligrafy\Queue;` at the top and:
+In `ReturnBook.php`, add `use Caligrafy\Queue;` at the top, and add this line before the `return`:
 ```php
         Queue::push('notify_return', array('title' => Book::find($open->book_id)->title));
 ```
-Return a book on the loans page: `queue status` shows `1 pending`, and the worker (or `queue work --once`) sends the
-message. The input is checked by the rules of `notify_return` when the job runs: a title over 60 characters fails the
-job (`queue failed` lists it), it does not break the return. Not in the checkpoint: remove both before you commit.
+Return a book on the loans page. `queue status` shows `1 pending`, and the worker (or `queue work --once`) sends the
+message. The rules of `notify_return` check the input when the job runs. A title over 60 characters fails the job
+(`queue failed` lists it), but it does not break the return. This is not in the checkpoint, so remove both before you
+commit.
 </details>
 
 ---
-Previous: [Lesson 14 - Put it online](14-Put-It-Online) · Next: [Lesson 16 - What a page or a form cannot say](16-Every-Request-Declared)
+**Previous.** [Lesson 14. Put it online](14-Put-It-Online) · **Next.** [Lesson 16. What a page or a form cannot say](16-Every-Request-Declared)
