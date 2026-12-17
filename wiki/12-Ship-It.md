@@ -323,7 +323,7 @@ docker compose exec dev-box php caligrafer.php doctor
 ```
 Expected (the key endings, the plugin name and the versions are yours):
 ```text
-Caligrafy doctor (read-only): Caligrafy Quill 2.36.2
+Caligrafy doctor (read-only): Caligrafy Quill 2.37.0
 
  Project
   OK    PHP: 8.5.12
@@ -360,6 +360,21 @@ LEGACY_API_KEY=false
 Run `doctor` again. The line is now `OK    Legacy API key: off: API clients use personal access tokens`, still
 `20 OK, 0 WARN, 0 FAIL, 6 SKIP`. Run the smoke test again. It still says `All checks passed.`, because no experience of
 Bookshelf uses the old key. `.env` is never committed, so set it on every server.
+
+Then check the code itself. `check` reads every file of `application/` and the pages of `public/` against the
+framework's rules, such as a capability that writes without a scope, a query run once for each row of a loop or a form
+without `=csrf()`, and runs nothing:
+```bash
+docker compose exec dev-box php caligrafer.php check
+```
+Expected:
+```text
+Caligrafy check (reads the code, runs nothing): Caligrafy Quill 2.37.0
+
+ 0 error(s), 0 warning(s) in 34 file(s)
+```
+Each finding names its file and line and the gotcha that explains it, and `check` exits 1 when there is an error, so a
+script or a coding agent can run it before every commit.
 
 ### Step 5. Preview an upgrade
 
@@ -419,6 +434,7 @@ Lesson 14 puts Bookshelf online. Go through this list first. On Caligrafy Cloud,
       again once it is back.
 - [ ] The smoke test passes, with and without `READ_TOKEN`.
 - [ ] `doctor` says `Legacy API key: off` and `0 WARN, 0 FAIL`.
+- [ ] `check` says `0 error(s), 0 warning(s)`.
 - [ ] `upgrade --local` changed nothing.
 
 ## With Claude

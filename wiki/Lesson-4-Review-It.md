@@ -149,9 +149,9 @@ Ask Claude to explain any line you do not understand.
 ## 3. Have it reviewed
 
 ```text
-Run doctor and the tests, and ask the caligrafy-reviewer agent to review everything you wrote.
+Run doctor, check and the tests, and ask the caligrafy-reviewer agent to review everything you wrote.
 ```
-`doctor` checks the project's setup. The tests call every capability. The reviewer reads the code for Caligrafy
+`doctor` checks the project's setup. `check` (2.37.0) reads the code against the framework's rules and names the file, the line and the gotcha of each finding. The tests call every capability. The reviewer reads the code for Caligrafy
 mistakes and security issues, such as SQL built from text, a capability that writes without a scope or deletes
 without `destructive`, a `public` capability that writes, a form without `=csrf()`, a public form that sends an email
 or creates an account without `human: true`, a controller where one line of
