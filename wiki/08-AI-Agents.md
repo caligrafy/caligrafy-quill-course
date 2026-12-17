@@ -161,7 +161,7 @@ curl -s -X POST -H "Content-Type: application/json" -H "Accept: application/json
 ```
 Expected:
 ```text
-{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"caligrafy-app","title":"caligrafy-app","version":"2.36.1"},"instructions":"Tools are the capabilities of this application that your token allows. Tools marked destructive delete or overwrite data: confirm with the user first."}} [200]
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"caligrafy-app","title":"caligrafy-app","version":"2.36.2"},"instructions":"Tools are the capabilities of this application that your token allows. Tools marked destructive delete or overwrite data: confirm with the user first."}} [200]
 ```
 The answer has the same `id` as the question, which is how an agent matches them. `serverInfo.name` is `APP_NAME`, or
 `caligrafy-app` when it is not set. Then the agent says it is ready. This is a notification, so it gets no answer.
@@ -195,7 +195,7 @@ without `| grep ...` to read the whole answer. The entry of `delete_book` reads 
 {"name":"delete_book","title":"Delete book","description":"Deletes a book of the catalog, by its id. This cannot be undone.","inputSchema":{"type":"object","properties":{"id":{"type":"integer","description":"The id of the book to delete"}},"additionalProperties":false,"required":["id"]},"annotations":{"readOnlyHint":false,"destructiveHint":true,"openWorldHint":false}}
 ```
 In `create_book`'s entry, `published_year` is `{"type":"integer","minimum":1450,"maximum":2026,...}`, because the rule
-`max_numeric,current_year` became this year. The entry also has `"required":["title","published_year","author_id"]`.
+`max_numeric,current_year` became this year (2026 here, your own year when you run it). The entry also has `"required":["title","published_year","author_id"]`.
 
 ### Step 3. Call tools
 
@@ -362,7 +362,7 @@ The agent asks your permission the first time it uses each tool, calls `list_aut
 - [ ] `application/services/Bookshelf/SearchBooks.php` is identical to the File block, and no other file changed
       (`git status --short` shows only that file).
 - [ ] `search_books` answers 1 book for `magic`, `{"data":[]}` for `zzzz`, and 422 for `a`.
-- [ ] `initialize` answers `"version":"2.36.1"`, and `tools/list` gives 12 tools with token #1 and 8 with token #2.
+- [ ] `initialize` answers `"version":"2.36.2"`, and `tools/list` gives 12 tools with token #1 and 8 with token #2.
 - [ ] A refused `tools/call` answers `"isError":true` with the field message, and an unknown tool answers `-32602`.
 - [ ] Without a token, `/mcp` answers 401.
 - [ ] Over stdio, `CALIGRAFY_TOKEN` of token #2 hides `list_users`.

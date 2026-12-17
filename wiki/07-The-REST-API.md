@@ -24,7 +24,7 @@ different caller.
 
 | Line in `web.php` | Addresses | Use it for |
 |---|---|---|
-| `Route::capabilities('/capabilities')` (quickstart wrote it) | `GET /capabilities` lists what the caller may call, with the input schemas. `POST /capabilities/<name>` calls any capability by its name | the JS client of the Vue apps (lesson 09) and programs that call capabilities by name, as you did with `curl` in lessons 04 and 05 |
+| `Route::capabilities('/capabilities')` (quickstart wrote it) | `GET /capabilities` lists what the caller may call, with the input schemas. `POST /capabilities/<name>` calls any capability by its name. `GET /capabilities/<name>?author_id=3` calls a read-only one, with its inputs in the query string, and answers 405 for one that changes data | the JS client of the Vue apps (lesson 09) and programs that call capabilities by name, as you did with `curl` in lessons 04 and 05 |
 | `Route::capability('GET', '/api/books/{id}', 'get_book')` | one method and one address for one capability | a REST API whose addresses name things, with the usual statuses |
 
 Here is the REST API of Bookshelf.
@@ -56,7 +56,7 @@ times to ask, with `?page=2`, `?page=3` and so on.
 | 401 | the capability is not public and the caller sent no token and is not signed in |
 | 403 | the token does not have the scope (or the permission level) |
 | 404 | `ServiceError::notFound` (no such book), or no route for the address |
-| 405 | the address exists, but not with this method |
+| 405 | the address exists, but not with this method. A `GET /capabilities/<name>` of a capability that changes data also answers 405, `Changing data needs a POST` |
 | 422 | wrong inputs, with `fields` |
 
 `POST /capabilities/<name>` answers 201 for every successful change. REST routes are different. They answer 201 only
@@ -64,7 +64,9 @@ when a POST creates, and 200 for PUT and DELETE.
 
 **Tokens and scopes.** A program proves who it is with a **personal access token** in the header
 `Authorization: Bearer <token>`. Each token has **scopes**. `books:read` lets it call the capabilities whose scope is
-`books:read`, and `*` lets it call everything. A token is shown once, stored only as a hash, and can be revoked. A
+`books:read`, and `*` lets it call everything. A capability that writes and declares no scope needs a token with the
+scope named after the capability itself (for example `create_book`) or `*`. Bookshelf's writes all declare
+`books:write`. A token is shown once, stored only as a hash, and can be revoked. A
 `public` capability does not look at scopes, so everyone may call it. Until lesson 11 every Bookshelf capability is
 public, so the API works without a token. Lesson 11 closes the writes, and from then on the scopes decide.
 

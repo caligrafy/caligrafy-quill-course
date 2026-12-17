@@ -7,8 +7,8 @@ simulator and on an Android emulator. You write no capability, model or rule, be
 
 **Before you start.** Lesson 17 is done (tag `lesson-17`), `docker compose ps` shows the containers running, and you
 can sign in as `reader1@example.com` (an administrator). `docker compose exec dev-box php caligrafer.php version`
-prints `Caligrafy Quill 2.28.1` or later. If it does not, run
-`docker compose exec dev-box php caligrafer.php update 2.28.1` first. On your computer, you need Node.js 22.12 or newer
+prints `Caligrafy Quill 2.36.2` or later. If it does not, run
+`docker compose exec dev-box php caligrafer.php update 2.36.2` first. On your computer, you need Node.js 22.12 or newer
 (`node --version`). The iPhone simulator needs a Mac with Xcode, and the Android emulator needs Android Studio. Either
 one is enough to follow the lesson, and the browser part needs neither.
 
@@ -68,6 +68,11 @@ cd ../..
 `npx cap add ios` and `npx cap add android` create the Xcode and Android Studio projects. `npm run native` gives them
 the app's sign-in address and notifications. `npm run icons` makes every icon and splash size from the Caligrafy mark,
 and you can put your own 1024 x 1024 `assets/icon-only.png` there later and run it again.
+
+`npm install` ends with `4 moderate severity vulnerabilities`. All four are in the library `css-what`, which only
+`@capacitor/assets` uses to draw the icons of `npm run icons`, and it has no fixed version yet. Nothing in the app you
+ship carries it. Do not run `npm audit fix --force`, because it would change the libraries of the app to versions that
+break it.
 
 **Check**
 

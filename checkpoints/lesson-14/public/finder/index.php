@@ -4,6 +4,8 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>Bookshelf finder</title>
+        <!-- the import map gives public/js/capabilities.js, which scripts/main.js imports, an address versioned by its date, so a browser never runs an old copy -->
+        <?php echo importmap(); ?>
 
         <!-- The same look as the Caligrafy pages: Bootstrap 5, the tokens, the structure (layout.css) and the look (look.css) -->
         <link rel="shortcut icon" href="<?php echo scripts('favicon'); ?>" type="image/x-icon" />

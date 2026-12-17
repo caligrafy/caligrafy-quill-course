@@ -32,6 +32,13 @@ It refuses a message that is too long (`title` 80, `body` 300 characters), and i
 `NOTIFY_RATE_PER_HOUR` (30) messages per person and hour. `public/js/notify.js` turns push on in a page.
 `Notify.enable()` asks for the browser's permission, which a browser grants only after a click.
 
+**The inbox.** Every message that `Notify::user` sends is also kept for the person to read inside the app, whatever
+channels they turned on. Each person keeps the newest 200 for 90 days. `Notify::inbox($userId)` gives them, newest
+first, with how many are unread, `Notify::unread($userId)` gives the count, and `Notify::read($userId, $ids)` marks
+them read. The framework's capabilities `notify_inbox` and `notify_read` serve the same to every experience, and a page
+calls them with `Notify.inbox()` and `Notify.read()` of `notify.js`. Bookshelf draws no bell in this lesson, but the
+reminders it sends are kept there, ready for one.
+
 **The queue** runs work in the background. `Caligrafy\Queue::push('remind_loans')` records a **job** (a capability and
 its inputs) and returns at once. A **worker** runs it a moment later, and it tries again (3 times by default) when the
 job fails. A page stays fast, and a slow delivery never makes a visitor wait. The worker is the framework's capability
@@ -181,7 +188,7 @@ docker compose exec dev-box php caligrafer.php notify keys --subject mailto:you@
 ```
 You should see this:
 ```text
- Framework tables ready: caligrafy_tokens, caligrafy_audit, caligrafy_job_runs, the notifications tables, caligrafy_jobs, caligrafy_cache, caligrafy_migrations and Snap's tables
+ Framework tables ready: caligrafy_tokens, caligrafy_audit, caligrafy_job_runs, the notifications tables, caligrafy_jobs, caligrafy_cache, caligrafy_migrations, the phone apps' tables and Snap's tables
 
  Web push keys written to .env (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT=mailto:you@example.com). Keep them: new keys cut off every subscribed browser
 ```
@@ -493,7 +500,9 @@ You should see ` Running the scheduled jobs every minute (Ctrl-C to stop)`. From
 within a minute, and tomorrow at 8:00 New York time the reminders go out. To have the same online, deploy (lesson 14).
 Caligrafy Cloud reads the two jobs from the deploy step's `caligrafy-schedule` line, and `cloud jobs bookshelf-sam`
 shows their last and next runs. Caligrafy Cloud also gives the online app its own `VAPID_*` keys
-(`cloud secret list bookshelf-sam` shows their names), so there is nothing to set for push online. Your local keys
+(`cloud secret list bookshelf-sam` shows their names), so there is nothing to set for push online. It sets the `MAIL_*`
+settings too when your app has no `MAIL_HOST` of its own, with `MAIL_RATE_PER_HOUR`, the most emails the app may send in
+an hour. Above it an email is not sent, and the push still goes. Your local keys
 stay in `.env`, never in git.
 
 > **If it doesn't work**

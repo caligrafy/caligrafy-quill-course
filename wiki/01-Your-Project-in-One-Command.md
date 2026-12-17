@@ -1,6 +1,6 @@
 # Lesson 01. Your project in one command
 
-**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.36.1 with one command,
+**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.36.2 with one command,
 `quickstart`, which starts the Docker dev server, sets up the database and adds a ready example feature (Tasks). You
 open it in the browser, check everything with `doctor`, take a tour of the folders and make the project your own git
 repository.
@@ -19,7 +19,7 @@ depending on your connection. Later starts take seconds.
 git) the framework into a new folder, and that folder becomes your project. Your code goes in `application/` and
 `public/`, and the framework stays in `framework/`.
 
-**A release.** `--branch v2.36.1` gets exactly the version 2.36.1 of the framework, the one this course was written and
+**A release.** `--branch v2.36.2` gets exactly the version 2.36.2 of the framework, the one this course was written and
 run with, even after newer versions come out.
 
 **Caligrafer.** Caligrafer is the command line tool of Caligrafy. It has two doors:
@@ -61,13 +61,13 @@ Choose the folder where you keep your projects (here `~/code`), and clone the re
 ```bash
 mkdir -p ~/code
 cd ~/code
-git clone --branch v2.36.1 https://github.com/caligrafy/caligrafy-quill.git bookshelf
+git clone --branch v2.36.2 https://github.com/caligrafy/caligrafy-quill.git bookshelf
 cd bookshelf
 ```
 Expected: `Cloning into 'bookshelf'...`, then
 ```text
-warning: refs/tags/v2.36.1 1ba9c1fd4335834cc94a8c68f1064fccfc689b3d is not a commit!
-Note: switching to 'ee266448de8a202dbc6af4655caae9e2dccd6144'.
+warning: refs/tags/v2.36.2 6e2c6c8a8be08c3038e87d68dafce21f57e4fcfd is not a commit!
+Note: switching to '32a854f219a32f54f986245bfce9845849bf35d3'.
 
 You are in 'detached HEAD' state. You can look around, make experimental
 ...
@@ -149,7 +149,7 @@ Expected: `{"data":[]}` (or your tasks, if you left some on the page).
 ```bash
 docker compose exec dev-box php caligrafer.php doctor
 ```
-Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.36.1`, one line per check (among them
+Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.36.2`, one line per check (among them
 `OK    PHP: 8.5.12` and `OK    Database: connected to mysql://mysql:3306/caligrafy (server 8.4.13)`; your patch
 versions may differ), and the last line:
 ```text
@@ -158,6 +158,12 @@ versions may differ), and the last line:
 `SKIP` means "not configured". The 6 SKIP lines are optional services this course does not use (OpenAI, Groq, Stripe,
 Coinbase, Watson, Mail). What matters is `0 FAIL`. `doctor` never prints your secrets, and it shows only the end of each
 key.
+
+Under **Packages**, `doctor` asks `composer audit` whether a library of `composer.lock` has a known security advisory.
+`OK` means none. `WARN` prints the `composer update ...` command that fixes it, and without a network the line is a
+`SKIP`. Some libraries are not in every project, because only some apps need them, such as Stripe for payments, the
+web push library or passkeys. `php caligrafer.php add <feature>` adds one when an app needs it (`payments`, `ai`,
+`push`, `passkeys`, `snap`, `async`, `facedetect`), and lessons 15 and 17 use it.
 
 > **If it doesn't work**
 >
@@ -203,7 +209,7 @@ git commit -m "Lesson 01: my Bookshelf project"
 git tag lesson-01
 git tag
 ```
-Expected: the commit summary ends with about `633 files changed`, and `git tag` prints `lesson-01`.
+Expected: the commit summary ends with about `739 files changed`, and `git tag` prints `lesson-01`.
 
 > **Never run `php caligrafer.php initialize --yes` in this folder again.** It deletes `.git`, which now holds **your**
 > history. Running `quickstart` again is safe, because the project is already initialized and it does not touch `.git`.

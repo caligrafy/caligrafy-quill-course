@@ -547,7 +547,7 @@ npm run dev
 ```
 Expected (the time varies):
 ```text
-  VITE v8.3.5  ready in 724 ms
+  VITE v8.4.4  ready in 724 ms
 
   ➜  Local:   http://localhost:5173/
 ```
@@ -675,8 +675,9 @@ a checkpoint, run `npm install` in `public/bookshelf-spa` again.
 To learn more, read [7. Views, install](https://github.com/caligrafy/caligrafy-quill/wiki/7.-Views#install) and
 [9.8.1 Setting up the Vue application](https://github.com/caligrafy/caligrafy-quill/wiki/9.8.1---Setting-up-the-Vue-application).
 To go further, an app in the App Store and Google Play, signed in with the same accounts and reached by the same
-notifications, is one command since Caligrafy Quill 2.27.0. Read
-[Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill/wiki/9.9.7-Phone-and-Tablet-Apps) to see how.
+notifications, is one command since Caligrafy Quill 2.27.0. [Lesson 18](18-Bookshelf-in-the-Stores) builds it for
+Bookshelf, and [Phone and tablet apps](https://github.com/caligrafy/caligrafy-quill/wiki/9.9.7-Phone-and-Tablet-Apps)
+explains it in full.
 
 ## Quiz
 

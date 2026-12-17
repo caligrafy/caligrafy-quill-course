@@ -333,7 +333,7 @@ each with "author, year", and `Page 1 of 1, 5 books`.
 
 1. Type the year `2099`, leave the title empty, and click **Add book**. The page comes back with
    `The Title field is required` under Title, `The Published Year field needs to be a numeric value, equal to, or
-   lower than 2026` under Year, `2099` still in Year, and `Some of the inputs are invalid` under the form. These are
+   lower than 2026` under Year (the current year, so a later year when you take the course), `2099` still in Year, and `Some of the inputs are invalid` under the form. These are
    the messages of lesson 05, from the same rules, now on a page. Reload, and the messages are gone, because they last
    one request.
 2. Add **The Dispossessed**, author Ursula K. Le Guin, year 1974, ISBN `978-0-06-051275-0`. The browser goes to its

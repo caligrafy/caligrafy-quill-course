@@ -36,6 +36,8 @@ Then tell Claude "OK. Build it and check it here, then stop before putting it on
 **What Claude built** ([Lesson 4](Lesson-4-Review-It)) passes these checks:
 - [ ] the page, the REST API and an AI agent agree;
 - [ ] a visitor is refused a change everywhere;
+- [ ] the sign-up page and every public form that sends an email or creates an account check for a person (`'human' =>
+      true` in `Route::auth`, `human: true` on the capability, `=human()` in the form);
 - [ ] an invalid input gives the same message everywhere, under its own field on the page;
 - [ ] the tables' scripts have no `DROP`, `DELETE` or `TRUNCATE`, and later changes are migrations;
 - [ ] the capabilities read with the query builder, and `web.php` has one line per page, form, export and REST

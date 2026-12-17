@@ -27,7 +27,7 @@ JavaScript and Vue through a client it generates, to iOS and Android apps, to a 
 Claude Code, Caligrafy Cloud and caligrafy.com are ways to build with the framework, to host what you build and to sell
 it. They are not the framework itself.
 
-The course uses the release **Caligrafy Quill 2.36.1**, and every output on these pages was produced with it.
+The course uses the release **Caligrafy Quill 2.36.2**, and every output on these pages was produced with it.
 
 ### Build once, experience everywhere
 
@@ -88,6 +88,8 @@ You will build **Bookshelf**, a small catalog of books and their authors. At the
   brings you back to the page you were on;
 - **loans**, which record who borrowed which book, until when;
 - **what a page or a form cannot say**, such as a book at random, an RSS feed, or a link that gives a loan more days;
+- an **assistant** that turns every capability into a card a person can use, and answers with those cards;
+- an **iOS and Android app** of the catalog, built for the App Store and Google Play;
 - and it is **online**, deployed from your GitHub repository.
 
 | Part | Lessons | What you do |
@@ -98,6 +100,8 @@ You will build **Bookshelf**, a small catalog of books and their authors. At the
 | People and trust | 11 | Sign-in, permission levels, tokens with limited scopes |
 | Ship it | 12 to 15 | Tests and review, a last feature on your own (loans), Bookshelf online, reminders |
 | Every request declared | 16 | `Route::action`, for what a page or a form cannot say, so Bookshelf needs no controller at all |
+| The assistant | 17 | Every capability as a Snap Card, a Home for each person and a conversation that answers with cards |
+| Phones | 18 | Bookshelf as an iOS and Android app, signed in through the site, with builds for the stores |
 | Under the hood (optional) | A, B | The older ways that the one-line routes replace, controllers and classic forms |
 
 ## How the lessons work
@@ -227,17 +231,24 @@ Install [Visual Studio Code](https://code.visualstudio.com/), although any edito
 Pug files are **indentation-based**, so set your editor to insert **spaces**, 4 per level. In VS Code, click
 *Spaces/Tab Size* at the bottom right, then *Indent Using Spaces* > 4.
 
-### Step 5. Node.js 20.19+ or 22.12+ (only for lesson 10)
+### Step 5. Node.js 20.19+ or 22.12+ (only for lessons 10 and 18)
 
 **Node.js** runs JavaScript outside the browser, and **npm**, installed with it, downloads JavaScript libraries. Only
-the phone and tablet app of [lesson 10](10-Phones-and-Tablets) needs them. Install the LTS version from
-https://nodejs.org/ (on Windows, inside Ubuntu, for example with nvm, `nvm install --lts`). You can do this step later.
+the phone and tablet app of [lesson 10](10-Phones-and-Tablets) and the store app of
+[lesson 18](18-Bookshelf-in-the-Stores) need them. Lesson 10 works with 20.19 or newer, and lesson 18 needs 22.12 or
+newer. Install the LTS version from https://nodejs.org/ (on Windows, inside Ubuntu, for example with nvm,
+`nvm install --lts`). You can do this step later.
 
 ```bash
 node --version
 npm --version
 ```
 Expected: `v20.19.0` or higher on the 20 line, or `v22.12.0` or higher, and an npm version.
+
+Lesson 18 also runs the app on a simulator. The iPhone simulator needs a Mac with
+[Xcode](https://developer.apple.com/xcode/), and the Android emulator needs
+[Android Studio](https://developer.android.com/studio). One of the two is enough, and you can install it when you reach
+that lesson.
 
 ### Step 6. Claude Code (for the With Claude sections)
 
@@ -261,6 +272,9 @@ and answer *Yes* to the question about trusting the folder.
 | Command | `/caligrafy-quill:new-capability <name> [scope] [read-only\|destructive]` | 04, 05, 16 |
 | Command | `/caligrafy-quill:new-app <app\|create\|bot\|facedetect\|ml> <name>` | 09, 10 |
 | Command | `/caligrafy-quill:ship`, `/caligrafy-quill:deploy`, `/caligrafy-quill:update` | 14 |
+| Command | `/caligrafy-quill:assistant`, which gives the project Snap Cards and the assistant | 17 |
+| Command | `/caligrafy-quill:mobile`, which makes an iOS and Android app of the project | 18 |
+| Command | `/caligrafy-quill:idea`, `/caligrafy-quill:new-resource`, `/caligrafy-quill:design`, `/caligrafy-quill:marketplace` | the guided track ([Lesson 0](Lesson-0-Get-Ready)) |
 | Agent | `caligrafy-reviewer`, which reviews your Caligrafy code | 12 |
 
 **Working with Claude.** Keep these rules in mind:
@@ -277,7 +291,7 @@ and answer *Yes* to the question about trusting the folder.
 > | `Cannot connect to the Docker daemon` | Docker Desktop is not running | Start it and wait until the engine runs |
 > | `docker compose version` prints a version below 2.24, or `docker: 'compose' is not a docker command` | An old Docker | Update Docker Desktop |
 > | On Windows, `docker` works in PowerShell but not in Ubuntu | WSL integration is off | Turn on *Ubuntu* in Docker Desktop > Settings > Resources > WSL integration |
-> | `node --version` prints `v18...` or `v20.10...` | Node.js too old for lesson 10 | Install the current LTS from https://nodejs.org/ |
+> | `node --version` prints `v18...` or `v20.10...` | Node.js too old for lesson 10 (lesson 18 needs 22.12 or newer) | Install the current LTS from https://nodejs.org/ |
 
 ---
 
@@ -289,7 +303,8 @@ There is no code and no tag in this lesson. Check that you have all of these:
 - [ ] Docker Desktop runs, and `docker compose version` prints 2.24 or newer
 - [ ] an editor that indents with 4 spaces
 - [ ] `curl --version` prints a version
-- [ ] (lesson 10) `node --version` prints 20.19+ or 22.12+
+- [ ] (lesson 10) `node --version` prints 20.19+ or 22.12+, and 22.12+ for lesson 18
+- [ ] (lesson 18) Xcode on a Mac, or Android Studio
 - [ ] (With Claude) `claude --version` prints a version
 
 ## With Claude

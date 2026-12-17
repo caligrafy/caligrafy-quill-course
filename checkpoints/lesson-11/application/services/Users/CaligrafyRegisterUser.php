@@ -8,11 +8,13 @@ use Caligrafy\ServiceError;
 // Sign-up: the sign-up page of Route::auth (or AuthController@register) calls it, then the person signs in, or is signed
 // in at once with Route::auth's signInAfterRegister. Signing in itself is the web session's, which capabilities never touch.
 // Web pages and the command line only: over REST or MCP anyone could create accounts in bulk.
+// Bookshelf: human: true (2.36.0): a visitor's sign-up must come from the join page, sent by a person (=human() in join.pug)
 #[Capability(
     name: 'register_user',
     description: 'Creates an account that can sign in, with permissions 0. Used by the sign-up page.',
     scope: 'users:write',
-    public: true
+    public: true,
+    human: true
 )]
 class CaligrafyRegisterUser extends Service
 {

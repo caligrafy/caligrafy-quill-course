@@ -342,9 +342,10 @@ Check that the page is gone and only the framework's capabilities are left:
 curl -s -w ' [%{http_code}]\n' http://localhost:8080/tasks
 docker compose exec dev-box php caligrafer.php capabilities
 ```
-Expected: `[ERROR 1005] Page Not Found [404]`, then 15 lines. They are the framework's own capabilities, which are in
+Expected: `[ERROR 1005] Page Not Found [404]`, then 38 lines. They are the framework's own capabilities, which are in
 every project, for the user accounts (`delete_user`, `get_user`, `list_users`, `register_user`, `update_user`), the
-notifications (`notify_*`) and the background jobs (`queue_work`). None of them is about tasks.
+notifications (`notify_*`), the background jobs (`queue_work`) and the assistant's Snap Cards (`snap_*`, lesson 17).
+None of them is about tasks.
 
 > **If it doesn't work**
 >

@@ -36,8 +36,12 @@ question:
 | **Export** | is the file the one I asked for? | `/books.csv`, for members |
 | **Sample data** | is the app useful from the start, with nothing personal? | 3 to 6 real-looking books, no real people's data, no password |
 
-Two more parts appear only when the description asks for them. **Slow work**, such as an AI call or an email to many
-people, runs in the background. **On a timer, alerts** lists a job and who gets a notification.
+More parts appear only when the description asks for them. **Slow work**, such as an AI call or an email to many
+people, runs in the background. **On a timer, alerts** lists a job and who gets a notification. **Optional features**
+names what the app adds to the project before its code, such as payments, AI, push notifications, passkeys, the
+assistant or face detection (`php caligrafer.php add <feature>`). **Languages** says which languages the pages speak,
+when the app is for people who speak several. **Assistant** appears when you ask for one, with a Home that shows what
+needs each person and a conversation that answers with cards. It needs an Anthropic API key to understand free text.
 
 A **capability** is one thing the app can do, written once in PHP on the server. Every way of using the app (the page,
 the phone, other programs over REST, AI agents) calls the same capability, with the same rules. You will see it in

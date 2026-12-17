@@ -431,7 +431,7 @@ Each move is optional. Do one at a time, and run your tests after each.
 |---|---|
 | `Route::page('/books/{id}', 'Bookshelf/book', ['data' => ['book' => 'get_book']])` | calls `get_book` as the visitor with `{id}`, renders the view with `$book`, `$authorized` and `$user`; a refusal renders the `notFound` view with 404, or sends a visitor to `/login`; `signedIn` and `level` guard the page |
 | `Route::form('/books/{id}', 'update_book', ['method' => 'PUT', ...])` | checks the CSRF token, calls `update_book` with `{id}` and the fields; on success a flash message and a redirect; on a refusal the messages and the typed values (never a password) for `errors()` and `old()`, back to the form; a visitor to `/login`; JSON for a JSON caller |
-| `Route::auth([...])` | the sign-in, sign-out and sign-up pages, a new session id at sign-in, 5 failed sign-ins per username in 15 minutes |
+| `Route::auth([...])` | the sign-in, sign-out and sign-up pages, a new session id at sign-in, 5 failed sign-ins per username in 15 minutes; with `'human' => true`, a sign-up only from a person who opened the page (`=human()` in its form) |
 | `Route::download('/authors.csv', 'list_authors')` | calls a read-only capability with the query string, writes the CSV with its header row and quoting, and the headers that make the browser save it |
 | `Route::action('/surprise', 'surprise_me')` | admits the person, calls the web-only capability with its rules and audit, sends its answer; a JSON call needs the CSRF token or a `*` token |
 

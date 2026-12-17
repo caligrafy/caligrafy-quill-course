@@ -66,8 +66,10 @@ so that the route says what the page receives, and nothing else of the address r
 **The JS client.** `php caligrafer.php client` reads your capabilities and writes `public/js/capabilities.js`, with one
 function per capability, named in camelCase (`list_books` becomes `listBooks`). Each function posts to
 `/capabilities/<name>` (the `Route::capabilities` of lesson 07) and returns the `data` of the answer. A refusal throws a
-`CapabilityError` with `status`, `code`, `message` and `fields`. The file is generated, so run the command again after
-you add or change a capability, and never edit the file.
+`CapabilityError` with `status`, `code`, `message` and `fields`. When the server answers with something that is not
+JSON, often a PHP warning printed before the answer while you develop, the error's `code` is `not_json` and its message
+starts with `The answer is not JSON:`, followed by the start of what came back. The file is generated, so run the
+command again after you add or change a capability, and never edit the file.
 
 | Capability | Function | What it returns |
 |---|---|---|
@@ -109,7 +111,7 @@ function.
 ```bash
 grep -n "export const searchBooks" public/js/capabilities.js
 ```
-The expected answer is `175:export const searchBooks = (input = {}) => call('search_books', input)`. Above it, a
+The expected answer is `207:export const searchBooks = (input = {}) => call('search_books', input)`. Above it, a
 comment repeats the capability's description and the types of its inputs, which your editor shows as you type.
 
 ### Step 2. Create the app
@@ -248,6 +250,8 @@ Open http://localhost:8080/apps/finder. The template already uses the client and
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <title>Bookshelf finder</title>
+        <!-- the import map gives public/js/capabilities.js, which scripts/main.js imports, an address versioned by its date, so a browser never runs an old copy -->
+        <?php echo importmap(); ?>
 
         <!-- The same look as the Caligrafy pages: Bootstrap 5, the tokens, the structure (layout.css) and the look (look.css) -->
         <link rel="shortcut icon" href="<?php echo scripts('favicon'); ?>" type="image/x-icon" />
@@ -327,6 +331,9 @@ Here is what to notice:
   `layout.css` reserves the room of the scrollbar.
 - The `app.js` line and `loadVue(...)` near the end come from the template, so keep them as they are. They are the two
   versions of the concepts above.
+- `importmap()` in the head prints an import map. It gives every script of `public/js`, `capabilities.js` included, an
+  address that changes with the file's date. After you regenerate the client, a browser loads the new copy and never
+  runs an old one it kept.
 - The `<link>` tags load the same CSS as the Pug pages. These are `theme.css`, `tokens.css` (the design tokens, which
   are colors, spacing and fonts as CSS variables), `layout.css` (the page components, such as `cq-nav`, `cq-hero`,
   `cq-rows` and `cq-split`) and `look.css`. The app looks like the catalog.
@@ -441,7 +448,8 @@ The one line of `web.php` is the only change in `application/`.
 > | The page shows `{{ book.title }}` or stays empty | Vue did not start because of an error in `main.js` | The Console (<kbd>F12</kbd>) names the file and the line. Compare with step 4 |
 > | The Console shows `Failed to fetch dynamically imported module` and a 404 for `capabilities.js` | Step 1 was skipped | Run the `client` command of step 1 |
 > | The Console shows `this.api.searchBooks is not a function` | The client was generated before `search_books` existed | Run the `client` command again |
-> | `Something went wrong. Try again.` under the search field | The server did not answer JSON (containers stopped, a PHP error) | Run `docker compose ps`, then call `search_books` with the curl command of lesson 08 and read the answer |
+> | `Something went wrong. Try again.` under the search field | The server did not answer (containers stopped) | Run `docker compose ps`, then call `search_books` with the curl command of lesson 08 and read the answer |
+> | `The answer is not JSON: ...` under the search field | PHP printed a warning or an error before the answer (the error code is `not_json`) | Read the text after the colon, which names the problem and often the file and the line. Fix it, then search again |
 > | The rows show `, 1979` with no name | `main.js` or `index.php` reads `book.author_name` or an older shape | Each book has `author` with `name`, so use `book.author.name` |
 > | Changes to `main.js` do not show | The browser kept the old file, because the version only changes with `app.js` and at each deploy | Reload with <kbd>Shift</kbd> pressed, or tick *Disable cache* in the Network tab |
 > | After a deploy, some visitors still run the old `main.js` | The `app.js` line of `index.php` has no `?v=` | Compare with step 3 |

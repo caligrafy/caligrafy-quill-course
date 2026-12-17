@@ -29,7 +29,7 @@ copy of the project with what it needs and nothing more.
 | The tables | `php caligrafer.php sql` and `migrate`, by hand | `php caligrafer.php deploy`, at every start |
 | `.env` | yours, `APP_ENV=local` | the server's, `APP_ENV=production`, `APP_DEBUG=false`, its own database and keys |
 | A change | save a file | commit, push, deploy again |
-| Browsers | you reload | a deploy starts from a fresh copy of your repository, so `app.js?v=` and `main.js?v=` get a new number and browsers fetch the new scripts (lesson 09) |
+| Browsers | you reload | a deploy starts from a fresh copy of your repository, so `app.js?v=` and `main.js?v=` get a new number, and `importmap()` gives `capabilities.js` a new address too, so browsers fetch the new scripts (lesson 09) |
 
 **The production image** (`Dockerfile`) holds PHP 8.5 with Apache, the libraries of `composer.lock` without the
 development ones, and your project. `Dockerfile.dockerignore` keeps out what must never be in it:
@@ -37,6 +37,13 @@ development ones, and your project. `Dockerfile.dockerignore` keeps out what mus
 `.caligrafy/`. The settings are not in the image either. The server gives the container its `.env` as a file at
 `/var/www/html/.env`. Sessions live in `/var/lib/php/sessions`, a folder the host keeps between deploys, so a new
 version does not sign everyone out.
+
+**How the image serves.** When the container starts, it sizes Apache and prints one line about it, before the deploy
+step. It runs 2 PHP processes per CPU and at least 4, or 6 per CPU and at least 16 when an AI key is set, because those
+pages wait for the AI service. `PHP_PROCESSES` in `.env` sets the number yourself. It turns on a response cache, which
+keeps only the answers that a page or a capability declares the same for every visitor (their `cache` option) and
+serves them before PHP runs. `CACHE=off` turns it off. After the deploy step, `php caligrafer.php optimize` compiles
+the Pug views and builds the class map, so the first visitor of a new container waits for nothing.
 
 **The deploy step** (`php caligrafer.php deploy`) runs each time the image starts, before the web server. It does five
 things in order:
@@ -77,7 +84,7 @@ The app is named `bookshelf-sam` and the GitHub account `sam`, so put your own n
 docker compose exec dev-box php caligrafer.php version
 docker compose exec dev-box php caligrafer.php deploy
 ```
-You should see `Caligrafy Quill 2.36.1`, and then, the first time, this:
+You should see `Caligrafy Quill 2.36.2`, and then, the first time, this:
 ```text
  Caligrafy deploy
  caligrafy-schedule {"version":1,"jobs":[]}
@@ -113,8 +120,11 @@ docker compose exec mysql mysql -uroot -proot -e "CREATE DATABASE bookshelf_onli
 docker run -d --name bookshelf-prod -p 8090:80 --network bookshelf_default -v "$PWD/.env.prod:/var/www/html/.env" bookshelf-prod
 docker logs bookshelf-prod
 ```
-The top of the logs should read:
+The top of the logs should read as follows. The number of PHP processes is 2 per CPU that Docker gives the container,
+and at least 4, so yours may differ:
 ```text
+caligrafy: 8 PHP processes, keep-alive off, response cache on
+
  Caligrafy deploy
  caligrafy-schedule {"version":1,"jobs":[]}
   OK    Settings: .env compiled to .env.php (read without parsing on every request)

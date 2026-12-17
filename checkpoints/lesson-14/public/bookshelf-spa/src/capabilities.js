@@ -29,8 +29,12 @@ async function request (method, path, body) {
   const response = await fetch(settings.baseUrl + settings.prefix + path, {
     method, headers, credentials: settings.credentials, body: body === undefined ? undefined : JSON.stringify(body)
   })
-  const json = await response.json().catch(() => null)
+  const text = await response.text()
+  let json = null
+  try { json = text ? JSON.parse(text) : null } catch (e) { json = null }
   if (!response.ok) throw new CapabilityError(response.status, json && json.error)
+  // a 2xx that is not JSON: often a PHP warning printed before the answer while developing (2.28.1)
+  if (json === null) throw new CapabilityError(response.status, { code: 'not_json', message: 'The answer is not JSON: ' + text.replace(/<[^>]*>/g, '').trim().slice(0, 200) })
   return json
 }
 
@@ -133,6 +137,20 @@ export const notifyEmailConfirm = (input = {}) => call('notify_email_confirm', i
 export const notifyEmailSet = (input = {}) => call('notify_email_set', input)
 
 /**
+ * Turns push notifications off in one phone app (its push token): your other phones and browsers keep them.
+ * Capability notify_forget_device (writes, signed in)
+ * @param {{token: string}} [input]
+ */
+export const notifyForgetDevice = (input = {}) => call('notify_forget_device', input)
+
+/**
+ * Your notifications inside the app (2.32.0), newest first: each one's title, text, link and whether you read it, and how many are unread.
+ * Capability notify_inbox (read-only, signed in)
+ * @param {{limit?: number, before?: number}} [input]
+ */
+export const notifyInbox = (input = {}) => call('notify_inbox', input)
+
+/**
  * Turns one of your notification channels (push or email) on or off.
  * Capability notify_preferences (writes, signed in)
  * @param {{channel: string, enabled: boolean}} [input]
@@ -140,7 +158,21 @@ export const notifyEmailSet = (input = {}) => call('notify_email_set', input)
 export const notifyPreferences = (input = {}) => call('notify_preferences', input)
 
 /**
- * Your notifications: the channels this app offers (push, email), the browsers you turned push on in, your email address and whether it is confirmed, and what is on.
+ * Marks your notifications read (2.32.0): the ids given, or all of them. Answers how many are still unread.
+ * Capability notify_read (writes, signed in)
+ * @param {{ids?: string, all?: boolean}} [input]
+ */
+export const notifyRead = (input = {}) => call('notify_read', input)
+
+/**
+ * Turns push notifications on in this phone app (2.27.0): saves the token Apple (apns, iPhone and iPad) or Firebase (fcm, Android) gave the app, until you sign out of it.
+ * Capability notify_register_device (writes, signed in)
+ * @param {{provider: string, token: string, name?: string}} [input]
+ */
+export const notifyRegisterDevice = (input = {}) => call('notify_register_device', input)
+
+/**
+ * Your notifications: the channels this app offers (push, email), the browsers and phones you turned push on in, your email address and whether it is confirmed, and what is on.
  * Capability notify_status (read-only, signed in)
  * @param {{}} [input]
  */

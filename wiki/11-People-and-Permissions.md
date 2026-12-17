@@ -112,6 +112,17 @@ the messages of its rules only come after those two pass. These two checks belon
 experience must obey stay in `$rules`. The form calls `register_user`, the framework's capability that answers only web
 pages and the command line, and that returns `id`, `username` and `permissions`.
 
+**A person, not a program.** Bots post sign-up forms with the addresses of real people, so your app emails strangers
+who never asked for it. Those people report the mail as spam, and your mail provider may block the whole app. The CSRF
+token does not stop it, because a program can open the page and read the token first. Since 2.36.0 a capability
+declared `human: true` answers a visitor only when the form came from a page of the site and a person sent it. You print
+its fields with `=human()` next to `=csrf()`. They are a hidden token, signed with `APP_KEY`, that records when the page
+was shown, and a trap field that people never see and programs fill. The form is refused when the trap is filled, when
+the token is missing or forged, or when it comes less than 3 seconds after the page, because nobody types an email that
+fast. A visitor who calls the capability through REST or MCP has no page and no token, so that call is always refused.
+Signed-in people, tokens and the command line are never checked. A refused visitor reads one message whatever failed,
+so a program learns nothing from it. The audit log records each refusal with the outcome `human`.
+
 **The audit log.** Every write and every refusal is a line in the audit log. It records when it happened, through which
 channel (`web`, `rest`, `mcp`, `cli`), who called (`guest`, `user 1`, `token 3`), which capability, and the outcome.
 
@@ -159,7 +170,8 @@ Expected: ` application/models/Auth/create_db.sql run on caligrafy`, the passwor
 running it again never deletes anyone.
 
 The two capabilities that write a username get the same rule. In `register_user`, `$rules` changes and `$filters` is
-new. The description and the message of a taken address change too.
+new. The description and the message of a taken address change too. `register_user` also gets `human: true`, so only a
+person on the join page of step 2 can create an account.
 
 **File `application/services/Users/CaligrafyRegisterUser.php`** (an account is an email address, in lower case):
 
@@ -174,11 +186,13 @@ use Caligrafy\ServiceError;
 // Sign-up: the sign-up page of Route::auth (or AuthController@register) calls it, then the person signs in, or is signed
 // in at once with Route::auth's signInAfterRegister. Signing in itself is the web session's, which capabilities never touch.
 // Web pages and the command line only: over REST or MCP anyone could create accounts in bulk.
+// Bookshelf: human: true (2.36.0): a visitor's sign-up must come from the join page, sent by a person (=human() in join.pug)
 #[Capability(
     name: 'register_user',
     description: 'Creates an account that can sign in, with permissions 0. Used by the sign-up page.',
     scope: 'users:write',
-    public: true
+    public: true,
+    human: true
 )]
 class CaligrafyRegisterUser extends Service
 {
@@ -278,7 +292,8 @@ class CaligrafyUpdateUser extends Service
 }
 ```
 
-Try the rule from the command line. This creates no account, because the capability refuses:
+Try the rule from the command line. The command line is never checked for a person, so only the rule answers. This
+creates no account, because the capability refuses:
 ```bash
 docker compose exec dev-box php caligrafer.php call register_user username=reader1 passcode=bookshelf-2026
 ```
@@ -515,6 +530,7 @@ block content
 
         form(method='POST', action="{$home}join", novalidate)
             =csrf()
+            =human()
             .cq-field
                 label(for='username') * Email
                 input#username.form-control(type='email', name='username', value=old('username'), maxlength='254', autocomplete='email', autocapitalize='none')
@@ -553,6 +569,18 @@ curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080/register
 Expected: `302 http://localhost:8080/login?return=%2Fpeople` (`%2F` is a `/` written safely in an address), `200`,
 `404`. The **Sign in** link of the top bar now leads to a real page, and **Create account** is gone, because there is no
 `/register`.
+
+`=human()` in `join.pug` prints the fields that `human: true` asks for. Now play the bot. A program sends the join form
+as JSON, without opening the page, so it has no token:
+```bash
+curl -s -X POST -H "Accept: application/json" -H "Content-Type: application/json" -d '{"username": "bot@example.com", "passcode": "bookshelf-2026", "passcode_again": "bookshelf-2026", "rules": "1"}' -w " [%{http_code}]\n" http://localhost:8080/join
+```
+Expected:
+```text
+{"error":{"code":"invalid","message":"We could not check that a person sent this form. Reload the page, wait a moment and try again."}} [422]
+```
+No account is created and no email could leave. A person who opens `/join` and fills it in passes, because the page
+gave them the token.
 
 ### Step 3. Close the doors, once
 
@@ -1079,6 +1107,8 @@ it.
 > | `An account already uses this email` under the join form | The account exists | Sign in, or use another address |
 > | A long address is cut, or MySQL says `Data too long for column 'username'` | The table was created before step 1 changed the column (`CREATE TABLE IF NOT EXISTS` skips it) | Write a migration with `ALTER TABLE users MODIFY username varchar(254) NOT NULL;` |
 > | The sign-in page still asks for a *Username* | `application/views/Auth/login.pug` is still the template | Compare with step 2 |
+> | `We could not check that a person sent this form...` under the join form | `=human()` is missing from `join.pug`, or you sent the form less than 3 seconds after opening it | Compare `join.pug` with step 2, then reload the page and try again |
+> | Signing in to another app on `localhost` signs you out of Bookshelf | Browsers share cookies between the ports of a host, so the two apps use one session cookie | Give each app its own `SESSION_NAME` in `.env` (letters, digits and `_`), then sign in again |
 > | `Accept the rules of the club to join` with the box ticked | The name of the box is not `rules`, or it has no `value` | Compare `join.pug` with step 2 |
 > | After **Join** you land on `/books` but are not signed in | `'signsIn' => 'id'` is missing | Compare with step 2 |
 > | `/register` still answers | `'register' => false` is missing | Compare with step 2 |
@@ -1099,6 +1129,7 @@ it.
 - [ ] A visitor sees no form, `/people` sends a visitor to `/login?return=%2Fpeople`, and `POST /api/books` answers 401.
 - [ ] The join form refuses an unticked box and two different passwords with the messages of step 6. A good one signs
       you in, `/join` then sends you to `/books`, and `/register` answers 404.
+- [ ] `register_user` has `human: true`, `join.pug` has `=human()`, and the bot curl of step 2 answers 422.
 - [ ] `/login?return=/books/3` comes back to Kindred.
 - [ ] As reader1 (level 0) you see the form and no Delete, and `/people` is notAuthorized. As an administrator you see
       Delete and `/people`.
@@ -1113,7 +1144,7 @@ In `claude`, in the `bookshelf` folder, send this request:
 Change application/models/Auth/create_db.sql so that username is varchar(254), then run it with /caligrafy-quill:db.
 People of Bookshelf sign in with their email, kept in the username column, in lower case: in
 application/services/Users/CaligrafyRegisterUser.php use required|valid_email|max_len,254 with the filter trim|lower_case,
-and "An account already uses this email" for a taken address; in CaligrafyUpdateUser.php valid_email|max_len,254 with the
+and "An account already uses this email" for a taken address, and declare it human: true; in CaligrafyUpdateUser.php valid_email|max_len,254 with the
 same filter. In application/views/Auth/login.pug label the field Email, type='email', maxlength 254, keeping
 name='username'.
 ```
@@ -1127,7 +1158,7 @@ commented "Auth Routes" block with one line, Route::auth(['home' => '/books', 'r
 A join form, with no capability of our own: Route::page('/join', 'Bookshelf/join', ['visitorsOnly' => '/books']) and
 Route::form('/join', 'register_user', with visitorsOnly '/books'; same ['passcode_again' => ['passcode', 'The two
 passwords are not the same']]; accepted ['rules' => 'Accept the rules of the club to join']; signsIn 'id'; success
-'/books'; flash 'Welcome to the club, {username}'). Its view join.pug: main.cq-auth, =csrf(), the field username labeled
+'/books'; flash 'Welcome to the club, {username}'). Its view join.pug: main.cq-auth, =csrf() and =human(), the field username labeled
 Email with type='email' and maxlength 254, passcode, passcode_again and the checkbox rules with value 1, each with errors(), old() for the username and the box,
 flash('error') under the form, a link to /login.
 Capabilities: remove public: true from create_book and update_book; delete_book gets level: 1 in its place; the reads
@@ -1142,6 +1173,7 @@ Regenerate public/js/capabilities.js and public/bookshelf-spa/src/capabilities.j
 - [ ] `web.php` has `Route::auth([...])` with `'register' => false` and no `AuthController` route. There is no
       controller, and the join form is `Route::page` and `Route::form` with no new capability.
 - [ ] The passwords and the box are checked by `same` and `accepted`, not by JavaScript or by a new capability.
+- [ ] `register_user` is declared `human: true` and the join form prints `=human()` next to `=csrf()`.
 - [ ] The address is in the `username` column, with `valid_email`, `max_len,254` and `lower_case`. There is no new
       `email` column, and the field of the forms is still named `username`.
 - [ ] The views use `$authorized` and `$user`, and no PHP block that reads the session.

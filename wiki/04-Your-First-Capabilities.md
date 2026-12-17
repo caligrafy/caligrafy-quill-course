@@ -318,8 +318,9 @@ Finally, list what a visitor may call, with the input schema of each, built from
 ```bash
 curl -s -H "Accept: application/json" http://localhost:8080/capabilities
 ```
-The answer is `{"data":[...],"csrf":"..."}`, where `data` lists the five public capabilities, `get_book`, `list_authors`,
-`list_books`, `notify_email_confirm` and `register_user`. The entry of `list_books` ends with
+The answer is `{"data":[...],"csrf":"..."}`, where `data` lists the eight public capabilities. Three are yours,
+`get_book`, `list_authors` and `list_books`. Five are the framework's, `notify_email_confirm`, `register_user`, and
+`snap_card`, `snap_catalog` and `snap_open`, which show the cards of lesson 17. The entry of `list_books` ends with
 `"input":{"type":"object","properties":{"author_id":{"type":"integer","description":"Optional: only the books of this author"},"page":{"type":"integer","description":"Optional: the page, 1 by default (20 books per page)"}},"additionalProperties":false}`.
 
 > **If it doesn't work**

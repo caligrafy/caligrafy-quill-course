@@ -46,7 +46,7 @@ the [`wiki/`](wiki) folder of this repository).
 
 Everything Claude does is plain Caligrafy you can write yourself. The **By hand** track builds Bookshelf again, every
 file typed by you, so that you understand every line Claude writes. Take it after the main lessons, or whenever a
-lesson's **By hand** link makes you curious. It uses Caligrafy Quill 2.36.1, and it needs a little HTML, CSS,
+lesson's **By hand** link makes you curious. It uses Caligrafy Quill 2.36.2, and it needs a little HTML, CSS,
 JavaScript, PHP and SQL.
 
 **Start:** [00 Your tools](https://github.com/caligrafy/caligrafy-quill-course/wiki/00-Introduction-and-Tools) · [01 Your project in one command](https://github.com/caligrafy/caligrafy-quill-course/wiki/01-Your-Project-in-One-Command) · [02 Build once, seen three ways](https://github.com/caligrafy/caligrafy-quill-course/wiki/02-Build-Once-Seen-Three-Ways)  
@@ -63,8 +63,9 @@ JavaScript, PHP and SQL.
 
 The [`checkpoints/`](checkpoints) folder holds the finished code of every by-hand lesson, as an **overlay**. An
 overlay holds only the files you write or change in your project, at their real paths. Each folder contains everything
-up to that lesson (`lesson-02` to `lesson-17`, `appendix-a`, `appendix-b`). Lesson 01 writes no code, and lesson 02
-removes the Tasks example, so its files are not in any checkpoint.
+up to that lesson (`lesson-02` to `lesson-17`, `appendix-a`, `appendix-b`). `lesson-18` holds only the files that
+lesson 18 writes or changes, so compare it on top of `lesson-17`. Lesson 01 writes no code, and lesson 02 removes the
+Tasks example, so its files are not in any checkpoint.
 
 To compare your project with a checkpoint, run this from the folder that contains both `bookshelf` and this
 repository:

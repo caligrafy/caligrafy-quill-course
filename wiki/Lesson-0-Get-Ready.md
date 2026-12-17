@@ -59,8 +59,10 @@ these commands:
 | `/caligrafy-quill:update` | brings the project to the latest Caligrafy release | 8 |
 | agent `caligrafy-reviewer` | reviews the code Claude wrote, for Caligrafy mistakes and security issues | 4 |
 
-Two more commands are for later. `/caligrafy-quill:new-app` adds a Vue app, a chatbot or a camera app, and
-`/caligrafy-quill:deploy` runs a readiness check or uses your own server instead of Caligrafy Cloud. The framework's page
+Four more commands are for later. `/caligrafy-quill:new-app` adds a Vue app, a chatbot or a camera app.
+`/caligrafy-quill:deploy` runs a readiness check or uses your own server instead of Caligrafy Cloud.
+`/caligrafy-quill:assistant` turns every feature into a card and gives each person an assistant that answers with those
+cards. `/caligrafy-quill:mobile` makes an iPhone and Android app of your project, ready for the stores. The framework's page
 [Claude Code Plugin](https://github.com/caligrafy/caligrafy-quill/wiki/10.-Claude-Code-Plugin) describes each one.
 
 ---

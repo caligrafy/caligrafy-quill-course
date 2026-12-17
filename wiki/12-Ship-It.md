@@ -34,6 +34,7 @@ REST, the Vue apps and the agents. `TestCase` gives you these methods:
 | `$this->assertCapabilityFails('invalid', 'create_book', [...], $as)` | checks that it refuses with that kind (`invalid`, `unauthenticated`, `forbidden`, `not_found`, `conflict`) and returns the `ServiceError`, whose `$e->fields` has one message per refused input |
 | `$this->user($id, $level)` | a person for `$as`. `$this->user(1)` is user 1 with permissions 0, and `$this->user(1, 1)` an administrator |
 | `$as` = `'guest'` | a visitor. `null` stands for the command line (full access) |
+| `$as` = `'person'` | a visitor who sent a form of the site with the fields of `=human()`. Use it for a capability declared `human: true`, such as `register_user` since lesson 11. As `'guest'` that capability is refused, as over REST |
 
 **The database is left as it was.** Each test runs in a transaction that is rolled back at its end. What a test adds
 is gone afterwards, and tests do not see each other's rows. They use the database of `.env`, and
@@ -166,7 +167,7 @@ docker compose exec dev-box php caligrafer.php test
 ```
 Expected (your times differ):
 ```text
-PHPUnit 12.5.40 by Sebastian Bergmann and contributors.
+PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
 
 Runtime:       PHP 8.5.12
 
@@ -322,7 +323,7 @@ docker compose exec dev-box php caligrafer.php doctor
 ```
 Expected (the key endings, the plugin name and the versions are yours):
 ```text
-Caligrafy doctor (read-only): Caligrafy Quill 2.36.1
+Caligrafy doctor (read-only): Caligrafy Quill 2.36.2
 
  Project
   OK    PHP: 8.5.12
@@ -350,7 +351,7 @@ Caligrafy doctor (read-only): Caligrafy Quill 2.36.1
   OK    Security advisories: none in composer.lock
 ```
 Then comes one `SKIP` per optional service you did not configure (OpenAI, Groq, Stripe, Coinbase, Watson, Mail), which is
-normal, and `20 OK, 0 WARN, 0 FAIL, 6 SKIP`.
+normal, with one more `OK` among them, `AGENT_PROVIDER: not set: groq (default)`, and `20 OK, 0 WARN, 0 FAIL, 6 SKIP`.
 
 Open `.env` in your editor, find `LEGACY_API_KEY=true` and change it to:
 ```text
@@ -395,7 +396,11 @@ Lesson 14 puts Bookshelf online. Go through this list first. On Caligrafy Cloud,
 `APP_DEBUG=false` and `LEGACY_API_KEY=false` are set for you.
 
 - [ ] Nothing that writes is `public: true`. `capabilities` shows `public` only on the Bookshelf reads and on the
-      framework's `register_user` (the join form) and `notify_email_confirm`.
+      framework's `register_user` (the join form, which checks for a person), `notify_email_confirm` and the three
+      Snap reads (`snap_card`, `snap_catalog`, `snap_open`).
+- [ ] If bots still get through the join form online, set `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` (Cloudflare
+      Turnstile). They are optional. With them, `=human()` also shows Cloudflare's check, which stops browsers driven
+      by programs.
 - [ ] `LEGACY_API_KEY=false` is in the `.env` of the server.
 - [ ] Run `token list`, then `token revoke <id>` for every token you no longer use. Each program has its own token with
       the smallest scopes, and `--expires <days>` when it is temporary.

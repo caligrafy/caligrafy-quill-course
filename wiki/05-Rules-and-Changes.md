@@ -359,7 +359,7 @@ Check the list of capabilities:
 ```bash
 docker compose exec dev-box php caligrafer.php capabilities
 ```
-It prints 21 lines, and your six are among them. The third column is the kind, `read`, `writes` or `destroys`:
+It prints 44 lines, and your six are among them. The third column is the kind, `read`, `writes` or `destroys`:
 ```text
  create_book                  public         writes    Adds a book to the Bookshelf catalog and returns it with its id and its author. The author must already exist: use list_authors to find author_id. The ISBN is optional and unique.
  delete_book                  public         destroys  Deletes a book of the catalog, by its id. This cannot be undone.

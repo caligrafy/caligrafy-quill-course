@@ -94,12 +94,20 @@ changes it). `application/services/Users/CaligrafyRegisterUser.php` has the rule
 filter `trim|lower_case`. The forms say Email, and the field is still named `username`. No separate `email` column is
 needed. The message of a failed sign-in says email, not username (`messages` of `Route::auth`).
 
+**A person, not a program.** Bots post sign-up forms with the addresses of strangers, and the app then emails people
+who never asked for it. So the sign-up page checks that a person sent it. `Route::auth` has `'human' => true`, and its
+form prints `=human()` next to `=csrf()`. Any other public form that sends an email or creates an account, such as a
+password reset or a waitlist, has `human: true` in its capability's `#[Capability]` and `=human()` in its form. A visitor
+who calls such a capability over REST or through an agent is refused, because only a page of the site gives the
+token.
+
 **The token card's capability** (`CreateMyToken`). It refuses to run when it is called with a token (only a signed-in
 person on the site creates tokens), gives the new token the app's own scopes, never `*`, and an end date (90 days).
 
 **The addresses** (`web.php`). Look for these lines, in this order:
-- `Auth::authentication('User', 'users');` and `Route::auth(['home' => '/books']);`, which give the sign-in, sign-out
-  and sign-up pages in one line, with failed sign-ins limited;
+- `Auth::authentication('User', 'users');` and `Route::auth(['home' => '/books', 'human' => true]);`, which give the
+  sign-in, sign-out and sign-up pages in one line, with failed sign-ins limited and a sign-up only from a person on the
+  page;
 - `Route::page(...)`, one line per page, for example
   `Route::page('/books/{id}', 'Books/show', ['data' => ['book' => 'get_book']]);`, where the page gets its data from a
   read-only capability. Options you may meet are `comeBack` (a visitor signs in and comes back), `visitorsOnly` (a
@@ -123,7 +131,8 @@ has none.
 `cq-field`, `cq-rows`, `cq-empty-state`...), with no `style` block. The top bar does not move from page to page. If a
 link is marked as the current page, it has a color or an underline, not a heavier weight. Every `form` has
 `method='POST'`. Each field has its message right under it (`p.cq-field-error`). A form that posts through
-`Route::form` carries `=csrf()`, a hidden anti-forgery token. A page that calls the JS client (`createBook(...)` in
+`Route::form` carries `=csrf()`, a hidden anti-forgery token. The sign-up form, and any public form that sends an email
+or creates an account, also carries `=human()`, the fields that tell a person from a program. A page that calls the JS client (`createBook(...)` in
 `public/js/<things>.js`) never holds a key. A client app (`public/<app>/index.php`) loads `app.js?v=...` and its
 scripts through `loadVue()`. The number makes browsers fetch the new scripts after a deploy.
 
@@ -144,7 +153,8 @@ Run doctor and the tests, and ask the caligrafy-reviewer agent to review everyth
 ```
 `doctor` checks the project's setup. The tests call every capability. The reviewer reads the code for Caligrafy
 mistakes and security issues, such as SQL built from text, a capability that writes without a scope or deletes
-without `destructive`, a `public` capability that writes, a form without `=csrf()`, a controller where one line of
+without `destructive`, a `public` capability that writes, a form without `=csrf()`, a public form that sends an email
+or creates an account without `human: true`, a controller where one line of
 `web.php` fits, or a query inside a loop over rows. Ask Claude to fix what they find, then to check every experience
 again.
 
@@ -156,6 +166,8 @@ again.
 - [ ] A visitor is refused a change everywhere, on the page, over REST and through an agent without a token.
 - [ ] An invalid input gives the same message on the page, over REST and to the agent, under its own field on the page.
 - [ ] You signed up with your email. The address is in `username`, in lower case, and a text with no `@` is refused.
+- [ ] The sign-up page has `'human' => true` in `Route::auth` and `=human()` in its form, so a program that posts it
+      without opening the page is refused.
 - [ ] The export downloads for a member and sends a visitor to sign in.
 - [ ] `create_db.sql` has no `DROP`, `DELETE` or `TRUNCATE`, and its sample rows use `INSERT IGNORE`.
 - [ ] You opened one capability and understood its description, rules, scope and flags.
