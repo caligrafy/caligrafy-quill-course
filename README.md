@@ -3,15 +3,21 @@
 ![Caligrafy: Describe it. Approve it. Ship it.](https://github.com/caligrafy/caligrafy-quill/blob/master/public/images/resources/describe-approve-ship-banner.png)
 
 **Describe it. Approve it. Ship it.** This course teaches you to build complete applications with Caligrafy and
-Claude. Caligrafy Quill is an open-source framework that bridges the server and the client. You write each feature
+Claude. Caligrafy Quill is an AI-native framework that turns your idea into a real app for the web, phones and tablets, with
+code that is easy to learn, change and write yourself. You describe the app, AI working with Caligrafy builds it once
+you approve its plan, and the code it writes stays plain and readable, so you can open it and change it. That makes
+Caligrafy a good way to start if you are new to coding, or if you have an idea you want in front of real users
+quickly.
+
+Under the hood, Caligrafy Quill is an open-source framework that bridges the server and the client. You write each feature
 once in PHP, and Caligrafy carries it to web pages, JavaScript and Vue, phone apps, a REST API and AI agents. Claude
 Code builds with the framework for you and turns your idea into a complete app online. You learn to do it well, which
 means describing what you want clearly, approving with confidence, and shipping. You build **Bookshelf**, a catalog of
 books for a book club, and then an app of your own.
 
 The course has nine short lessons and works with Caligrafy Quill 2.21 or later. Claude starts each project from the latest
-release. You write no code, because Claude writes it. Instead
-you learn what to look for, and where, before you say OK.
+release. Claude writes the code, and you learn to read it: what to look for, and where, before you say OK. Once you can read
+it, you can change it yourself, because Caligrafy code is short and organized the same way in every project.
 
 **[Start the course on the Wiki](https://github.com/caligrafy/caligrafy-quill-course/wiki)** (the same pages are in
 the [`wiki/`](wiki) folder of this repository).

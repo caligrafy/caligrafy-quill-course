@@ -3,7 +3,7 @@
 **You will** install the four tools the course uses, check each one, and meet the commands Claude gets in a Caligrafy
 project. **Time.** 20 to 40 minutes, most of it spent on downloads.
 
-Caligrafy Quill is an open-source framework that bridges the server and the client. You write PHP on the server, which
+Caligrafy Quill is an AI-native, open-source framework that turns your idea into a real app for the web, phones and tablets, with code that is easy to learn, change and write yourself. It bridges the server and the client. You write PHP on the server, which
 holds your tables, your models and every feature of your application as a small class called a capability. Caligrafy
 carries each capability to Pug pages, to JavaScript and Vue through a client it generates, to iOS and Android apps, to
 a REST API and to AI agents over MCP. In this course Claude Code writes that code for you with the framework. Caligrafy

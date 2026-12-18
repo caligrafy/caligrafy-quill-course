@@ -17,7 +17,7 @@ code yet.
 
 ### Caligrafy Quill
 
-Caligrafy Quill is an open-source **framework** that bridges the server and the client. A framework is a set of files
+Caligrafy Quill is an AI-native, open-source **framework** that turns your idea into a real app for the web, phones and tablets, with code that is easy to learn, change and write yourself. It bridges the server and the client. A framework is a set of files
 that already solve what every application needs, such as reading the address, talking to a database, showing pages,
 checking forms and signing people in. You then write only what is specific to your application.
 

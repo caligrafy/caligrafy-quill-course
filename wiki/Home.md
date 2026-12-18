@@ -5,7 +5,13 @@
 **Describe it. Approve it. Ship it.** This course teaches you to build complete applications with Caligrafy and
 Claude. You build **Bookshelf**, a catalog of books for a book club, and then an app of your own.
 
-Caligrafy Quill is an open-source framework that bridges the server and the client. You write PHP on the server, which
+Caligrafy Quill is an AI-native framework that turns your idea into a real app for the web, phones and tablets, with
+code that is easy to learn, change and write yourself. You describe the app, AI working with Caligrafy builds it once
+you approve its plan, and the code it writes stays plain and readable, so you can open it and change it. That makes
+Caligrafy a good way to start if you are new to coding, or if you have an idea you want in front of real users
+quickly.
+
+Under the hood, Caligrafy Quill is an open-source framework that bridges the server and the client. You write PHP on the server, which
 holds your tables, your models and every feature of your application as a small class called a capability. Caligrafy
 then carries each capability to Pug web pages, to JavaScript and Vue through a client it generates, to iOS and Android
 apps, to a REST API and to AI agents over MCP. You write a feature once, and every part of the application uses it
@@ -17,8 +23,8 @@ sell it. Neither is the framework itself. This course teaches you to do each ste
 want clearly, to approve with confidence, and to ship.
 
 The course has nine short lessons and works with Caligrafy Quill 2.21 or later. Claude starts each project from the latest
-release. You write no code, because Claude writes it. Instead
-you learn what to look for, and where, before you say OK.
+release. Claude writes the code, and you learn to read it: what to look for, and where, before you say OK. Once you can read
+it, you can change it yourself, because Caligrafy code is short and organized the same way in every project.
 
 ## What you need
 
