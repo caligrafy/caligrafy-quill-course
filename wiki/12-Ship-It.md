@@ -323,7 +323,7 @@ docker compose exec dev-box php caligrafer.php doctor
 ```
 Expected (the key endings, the plugin name and the versions are yours):
 ```text
-Caligrafy doctor (read-only): Caligrafy Quill 2.37.1
+Caligrafy doctor (read-only): Caligrafy Quill 2.37.2
 
  Project
   OK    PHP: 8.5.12
@@ -369,7 +369,7 @@ docker compose exec dev-box php caligrafer.php check
 ```
 Expected:
 ```text
-Caligrafy check (reads the code, runs nothing): Caligrafy Quill 2.37.1
+Caligrafy check (reads the code, runs nothing): Caligrafy Quill 2.37.2
 
  0 error(s), 0 warning(s) in 34 file(s)
 ```

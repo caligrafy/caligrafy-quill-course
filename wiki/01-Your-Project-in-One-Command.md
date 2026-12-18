@@ -1,6 +1,6 @@
 # Lesson 01. Your project in one command
 
-**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.37.1 with one command,
+**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.37.2 with one command,
 `quickstart`, which starts the Docker dev server, sets up the database and adds a ready example feature (Tasks). You
 open it in the browser, check everything with `doctor`, take a tour of the folders and make the project your own git
 repository.
@@ -19,7 +19,7 @@ depending on your connection. Later starts take seconds.
 git) the framework into a new folder, and that folder becomes your project. Your code goes in `application/` and
 `public/`, and the framework stays in `framework/`.
 
-**A release.** `--branch v2.37.1` gets exactly the version 2.37.1 of the framework, the one this course was written and
+**A release.** `--branch v2.37.2` gets exactly the version 2.37.2 of the framework, the one this course was written and
 run with, even after newer versions come out.
 
 **Caligrafer.** Caligrafer is the command line tool of Caligrafy. It has two doors:
@@ -61,13 +61,13 @@ Choose the folder where you keep your projects (here `~/code`), and clone the re
 ```bash
 mkdir -p ~/code
 cd ~/code
-git clone --branch v2.37.1 https://github.com/caligrafy/caligrafy-quill.git bookshelf
+git clone --branch v2.37.2 https://github.com/caligrafy/caligrafy-quill.git bookshelf
 cd bookshelf
 ```
 Expected: `Cloning into 'bookshelf'...`, then
 ```text
-warning: refs/tags/v2.37.1 d14de0283c550041b9dbf5413560e0c7770c47c0 is not a commit!
-Note: switching to 'dc414bdf04a3c80a71416b8c5c7ad64a4a1f8775'.
+warning: refs/tags/v2.37.2 14f01cdd8060c2ccc8bd22d0ff1a5ac19dd4078e is not a commit!
+Note: switching to '9e3ea77817cd7376778fbe3d05c642c42aedf9e7'.
 
 You are in 'detached HEAD' state. You can look around, make experimental
 ...
@@ -149,7 +149,7 @@ Expected: `{"data":[]}` (or your tasks, if you left some on the page).
 ```bash
 docker compose exec dev-box php caligrafer.php doctor
 ```
-Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.37.1`, one line per check (among them
+Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.37.2`, one line per check (among them
 `OK    PHP: 8.5.12` and `OK    Database: connected to mysql://mysql:3306/caligrafy (server 8.4.13)`; your patch
 versions may differ), and the last line:
 ```text
@@ -210,7 +210,7 @@ git commit -m "Lesson 01: my Bookshelf project"
 git tag lesson-01
 git tag
 ```
-Expected: the commit summary ends with about `783 files changed`, and `git tag` prints `lesson-01`.
+Expected: the commit summary ends with about `811 files changed`, and `git tag` prints `lesson-01`.
 
 > **Never run `php caligrafer.php initialize --yes` in this folder again.** It deletes `.git`, which now holds **your**
 > history. Running `quickstart` again is safe, because the project is already initialized and it does not touch `.git`.
