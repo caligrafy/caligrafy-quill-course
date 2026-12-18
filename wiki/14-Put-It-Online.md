@@ -84,7 +84,7 @@ The app is named `bookshelf-sam` and the GitHub account `sam`, so put your own n
 docker compose exec dev-box php caligrafer.php version
 docker compose exec dev-box php caligrafer.php deploy
 ```
-You should see `Caligrafy Quill 2.37.2`, and then, the first time, this:
+You should see `Caligrafy Quill 2.37.3`, and then, the first time, this:
 ```text
  Caligrafy deploy
  caligrafy-schedule {"version":1,"jobs":[]}

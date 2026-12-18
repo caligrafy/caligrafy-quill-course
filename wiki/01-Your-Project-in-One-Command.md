@@ -1,6 +1,6 @@
 # Lesson 01. Your project in one command
 
-**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.37.2 with one command,
+**In this lesson** you create the Bookshelf project from the release Caligrafy Quill 2.37.3 with one command,
 `quickstart`, which starts the Docker dev server, sets up the database and adds a ready example feature (Tasks). You
 open it in the browser, check everything with `doctor`, take a tour of the folders and make the project your own git
 repository.
@@ -19,7 +19,7 @@ depending on your connection. Later starts take seconds.
 git) the framework into a new folder, and that folder becomes your project. Your code goes in `application/` and
 `public/`, and the framework stays in `framework/`.
 
-**A release.** `--branch v2.37.2` gets exactly the version 2.37.2 of the framework, the one this course was written and
+**A release.** `--branch v2.37.3` gets exactly the version 2.37.3 of the framework, the one this course was written and
 run with, even after newer versions come out.
 
 **Caligrafer.** Caligrafer is the command line tool of Caligrafy. It has two doors:
@@ -61,13 +61,13 @@ Choose the folder where you keep your projects (here `~/code`), and clone the re
 ```bash
 mkdir -p ~/code
 cd ~/code
-git clone --branch v2.37.2 https://github.com/caligrafy/caligrafy-quill.git bookshelf
+git clone --branch v2.37.3 https://github.com/caligrafy/caligrafy-quill.git bookshelf
 cd bookshelf
 ```
 Expected: `Cloning into 'bookshelf'...`, then
 ```text
-warning: refs/tags/v2.37.2 14f01cdd8060c2ccc8bd22d0ff1a5ac19dd4078e is not a commit!
-Note: switching to '9e3ea77817cd7376778fbe3d05c642c42aedf9e7'.
+warning: refs/tags/v2.37.3 2303e01cb012da6c1d53aedbb2630b3c3e604beb is not a commit!
+Note: switching to 'ed47973de6bd1676676a4b50806af1582b99701f'.
 
 You are in 'detached HEAD' state. You can look around, make experimental
 ...
@@ -149,7 +149,7 @@ Expected: `{"data":[]}` (or your tasks, if you left some on the page).
 ```bash
 docker compose exec dev-box php caligrafer.php doctor
 ```
-Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.37.2`, one line per check (among them
+Expected: the first line `Caligrafy doctor (read-only): Caligrafy Quill 2.37.3`, one line per check (among them
 `OK    PHP: 8.5.12` and `OK    Database: connected to mysql://mysql:3306/caligrafy (server 8.4.13)`; your patch
 versions may differ), and the last line:
 ```text
