@@ -31,7 +31,7 @@ copy of the project with what it needs and nothing more.
 | A change | save a file | commit, push, deploy again |
 | Browsers | you reload | a deploy starts from a fresh copy of your repository, so `app.js?v=` and `main.js?v=` get a new number, and `importmap()` gives `capabilities.js` a new address too, so browsers fetch the new scripts (lesson 09) |
 
-**The production image** (`Dockerfile`) holds PHP 8.5 with Apache, the libraries of `composer.lock` without the
+**The production image** (`Dockerfile`) holds PHP 8.6 with Apache, the libraries of `composer.lock` without the
 development ones, and your project. `Dockerfile.dockerignore` keeps out what must never be in it:
 `.env` and every `.env.*`, `.git`, `vendor/` (installed fresh), `tests/`, `qa/`, `backups/`, `node_modules/` and
 `.caligrafy/`. The settings are not in the image either. The server gives the container its `.env` as a file at
@@ -84,7 +84,7 @@ The app is named `bookshelf-sam` and the GitHub account `sam`, so put your own n
 docker compose exec dev-box php caligrafer.php version
 docker compose exec dev-box php caligrafer.php deploy
 ```
-You should see `Caligrafy Quill 2.37.4`, and then, the first time, this:
+You should see `Caligrafy Quill 2.38.0`, and then, the first time, this:
 ```text
  Caligrafy deploy
  caligrafy-schedule {"version":1,"jobs":[]}

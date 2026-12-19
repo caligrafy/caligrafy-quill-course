@@ -7,8 +7,8 @@ simulator and on an Android emulator. You write no capability, model or rule, be
 
 **Before you start.** Lesson 17 is done (tag `lesson-17`), `docker compose ps` shows the containers running, and you
 can sign in as `reader1@example.com` (an administrator). `docker compose exec dev-box php caligrafer.php version`
-prints `Caligrafy Quill 2.37.4` or later. If it does not, run
-`docker compose exec dev-box php caligrafer.php update 2.37.4` first. On your computer, you need Node.js 22.12 or newer
+prints `Caligrafy Quill 2.38.0` or later. If it does not, run
+`docker compose exec dev-box php caligrafer.php update 2.38.0` first. On your computer, you need Node.js 22.12 or newer
 (`node --version`). The iPhone simulator needs a Mac with Xcode, and the Android emulator needs Android Studio. Either
 one is enough to follow the lesson, and the browser part needs neither.
 

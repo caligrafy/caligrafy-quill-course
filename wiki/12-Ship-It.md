@@ -169,7 +169,7 @@ Expected (your times differ):
 ```text
 PHPUnit 12.5.50 by Sebastian Bergmann and contributors.
 
-Runtime:       PHP 8.5.12
+Runtime:       PHP 8.6.1
 
 .......                                                             7 / 7 (100%)
 
@@ -323,10 +323,10 @@ docker compose exec dev-box php caligrafer.php doctor
 ```
 Expected (the key endings, the plugin name and the versions are yours):
 ```text
-Caligrafy doctor (read-only): Caligrafy Quill 2.37.4
+Caligrafy doctor (read-only): Caligrafy Quill 2.38.0
 
  Project
-  OK    PHP: 8.5.12
+  OK    PHP: 8.6.1
   OK    Extensions: curl, json, mbstring, openssl, pdo
   OK    vendor/: Composer dependencies installed
   OK    .env: present
@@ -369,7 +369,7 @@ docker compose exec dev-box php caligrafer.php check
 ```
 Expected:
 ```text
-Caligrafy check (reads the code, runs nothing): Caligrafy Quill 2.37.4
+Caligrafy check (reads the code, runs nothing): Caligrafy Quill 2.38.0
 
  0 error(s), 0 warning(s) in 34 file(s)
 ```

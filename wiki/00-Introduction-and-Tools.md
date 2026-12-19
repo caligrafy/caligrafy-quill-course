@@ -27,7 +27,7 @@ JavaScript and Vue through a client it generates, to iOS and Android apps, to a 
 Claude Code, Caligrafy Cloud and caligrafy.com are ways to build with the framework, to host what you build and to sell
 it. They are not the framework itself.
 
-The course uses the release **Caligrafy Quill 2.37.4**, and every output on these pages was produced with it.
+The course uses the release **Caligrafy Quill 2.38.0**, and every output on these pages was produced with it.
 
 ### Build once, experience everywhere
 
@@ -203,7 +203,7 @@ uses three of them:
 
 | Container | What it is | Address |
 |---|---|---|
-| `dev-box` | PHP 8.5 and Apache, which run your application | http://localhost:8080 |
+| `dev-box` | PHP 8.6 and Apache, which run your application | http://localhost:8080 |
 | `mysql` | MySQL 8.4, the database (user `root`, password `root`) | port 3306 |
 | `phpmyadmin` | a web page to look at the database | http://localhost:8077 |
 
@@ -333,7 +333,7 @@ Give me a table: tool, version found, OK or what to do.
 1. A capability is one thing the application can do (`create_book`), written once with its rules. An experience is one
    way to reach the application (a web page, the REST API, an AI agent, a phone app). It calls the capability and
    never repeats its rules.
-2. They run inside Docker containers (`dev-box` with PHP 8.5 and Apache, `mysql` with MySQL 8.4) that Docker Compose
+2. They run inside Docker containers (`dev-box` with PHP 8.6 and Apache, `mysql` with MySQL 8.4) that Docker Compose
    starts from the project.
 3. Copy the overlay over your project, `cp -R ../caligrafy-quill-course/checkpoints/lesson-05/. .`, then run the
    `sql` command of `create_db.sql` and `migrate`. They create the tables and apply the changes. To only compare, use
