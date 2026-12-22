@@ -79,6 +79,11 @@ you why. Make the changes, then choose **Offer it again**.
 On caligrafy.com, signed in with the same account, **Listings** follows every listing of yours, and **Tasks** says
 when Caligrafy asks you for a change.
 
+Once it is published, people who open your app get a 15-minute trial, and that includes the people who already use
+it. To keep using it freely, give them free access: open the app's page under **Listings** and, in **Free access**,
+type their email and, if you like, the last day of their access. They get an email with a link to the app. You can
+remove them at any time.
+
 ## 4. Earn
 
 Your app's page shows its purchases, its sales and your 25%. **Earnings**, on caligrafy.com, shows every sale and your
