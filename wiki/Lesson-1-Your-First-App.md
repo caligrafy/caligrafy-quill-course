@@ -31,7 +31,7 @@ Claude answers with a **plan**, which is a few short tables. It writes nothing b
 | Tables | what the app remembers, here a `quotes` table with the quote, `author` and `tag` (the names can differ a little) |
 | Capabilities | what the app can do, here `list_quotes`, `get_quote`, `create_quote`, `update_quote`, `delete_quote`, each with what it does, whether it only reads or deletes, and its scope (`quotes:read`, `quotes:write`). Claude adds `create_my_token`, for the AI agents card, and sometimes one more read such as `list_tags` |
 | Who may do what | anyone reads, and people who signed up add and change. It may add that each person changes only their own quotes. Say so if you want it otherwise |
-| Pages | `/quotes`, with a form, the list with its actions, and a message when the list is empty. `/` opens it |
+| Pages | `/quotes`, with a form, the list with its actions, and a message when the list is empty. Past 20 quotes, the list gets a search, quick filters and pages of 20. `/` opens it |
 | Sample data | 3 to 6 quotes, so the app is not empty, online too |
 
 The plan ends with what your OK lets Claude do. Claude sets up the project, which replaces the history of the

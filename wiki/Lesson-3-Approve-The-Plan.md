@@ -32,7 +32,7 @@ question:
 | **Capabilities** | can people do everything I described, and nothing else? | for each table `list_`, `get_`, `create_`, `update_`, `delete_`, a way to filter books by author (an input of `list_books`), and one that reads every book for the export |
 | **Flags** | is each one honest about what it does? | the reads marked read-only, the deletes marked destructive, and scopes such as `books:read` and `books:write` |
 | **Who may do what** | is the right person allowed? | anyone reads, members change, and they sign in with their email. The plan says so, and if it says usernames, ask for email. If the plan says *everything public*, anyone online could delete your data, so that is for a demo only |
-| **Pages** | can people reach it all? | `/books` with the form, the list, the filter and a message when it is empty, a page per book, `/` opening `/books`, sign-in and sign-up. A page for members brings a visitor back after signing in |
+| **Pages** | can people reach it all? | `/books` with the form, the list, the filter and a message when it is empty, a page per book, `/` opening `/books`, sign-in and sign-up. A page for members brings a visitor back after signing in. Past 20 books, the list gets a search, quick filters with their counts and pages of 20 |
 | **Export** | is the file the one I asked for? | `/books.csv`, for members |
 | **Sample data** | is the app useful from the start, with nothing personal? | 3 to 6 real-looking books, no real people's data, no password |
 

@@ -131,7 +131,10 @@ has none.
 `cq-field`, `cq-rows`, `cq-empty-state`...), with no `style` block. The top bar does not move from page to page. If a
 link is marked as the current page, it has a color or an underline, not a heavier weight. Every `form` has
 `method='POST'`. Each field has its message right under it (`p.cq-field-error`). A form that posts through
-`Route::form` carries `=csrf()`, a hidden anti-forgery token. The sign-up form, and any public form that sends an email
+`Route::form` carries `=csrf()`, a hidden anti-forgery token. A list that can pass 20 records, such as the books, is
+a `DataList` (Caligrafy Quill 2.40.0). The page's capability returns `DataList::of(...)`, and the view wraps its rows
+in `+datalist(...)`, so that past 20 books the list gets a search, quick filters with their counts and pages of 20,
+with no pager written by hand. The sign-up form, and any public form that sends an email
 or creates an account, also carries `=human()`, the fields that tell a person from a program. A page that calls the JS client (`createBook(...)` in
 `public/js/<things>.js`) never holds a key. A client app (`public/<app>/index.php`) loads `app.js?v=...` and its
 scripts through `loadVue()`. The number makes browsers fetch the new scripts after a deploy.
@@ -171,7 +174,8 @@ again.
 - [ ] The export downloads for a member and sends a visitor to sign in.
 - [ ] `create_db.sql` has no `DROP`, `DELETE` or `TRUNCATE`, and its sample rows use `INSERT IGNORE`.
 - [ ] You opened one capability and understood its description, rules, scope and flags.
-- [ ] The list capabilities use the query builder (`with()`, `paginate()`), with no SQL text.
+- [ ] The list capabilities use the query builder (`with()`, `paginate()`, or `DataList::of()` for a page), with no
+      SQL text.
 - [ ] `web.php` has `Route::auth`, a `Route::page` per page, the REST lines, one `Route::capabilities` and one
       `Route::mcp`; no controller of Bookshelf's own; any `Route::action` has a capability that says `webOnly: true`.
 - [ ] `doctor`, the tests and the reviewer found nothing left to fix.

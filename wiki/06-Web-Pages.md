@@ -325,6 +325,14 @@ block content
 - `Previous` and `Next` show only when there is another page. They keep the author of the address, from `$author_id`.
 - On `/books?author_id=2` the form's list of authors starts on that author, thanks to `old('author_id', $author_id)`.
 
+**A list that grows past 20.** You write this pager by hand so that you see how a page of `list_books` works. Since
+Caligrafy Quill 2.40.0 a page can leave that work to the framework. Its capability returns
+`DataList::of(Book::with('author')->orderBy('title'), $input, ['search' => ['title'], 'noun' => ['book', 'books']])`,
+and its view wraps the rows in `+datalist($books, $home . 'books')` after `include ../default/modules/datalist`. Up to
+20 books the page looks the same. Past 20 it gets a search, quick filters with their counts and pages of 20, and you
+write no pager. Bookshelf keeps its own, because `list_books` also gives REST and AI agents the page of lesson 04.
+[Lists of records](https://github.com/caligrafy/caligrafy-quill/wiki/Lists-of-Records) shows every option.
+
 ### Step 3. Try the catalog
 
 Open **http://localhost:8080/** and the browser goes to `/books`. You see the title **Bookshelf** and the form (Title,
