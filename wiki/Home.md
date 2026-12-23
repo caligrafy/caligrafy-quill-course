@@ -58,7 +58,7 @@ it, you can change it yourself, because Caligrafy code is short and organized th
 
 Everything Claude does is plain Caligrafy you can write yourself. The **By hand** track builds Bookshelf again, every
 file typed by you, so that you understand every line Claude writes. Take it after the main lessons, or whenever a
-lesson's **By hand** link makes you curious. It uses Caligrafy Quill 2.40.1, and it needs a little HTML, CSS,
+lesson's **By hand** link makes you curious. It uses Caligrafy Quill 2.40.2, and it needs a little HTML, CSS,
 JavaScript, PHP and SQL.
 
 **Start:** [00 Your tools](00-Introduction-and-Tools) · [01 Your project in one command](01-Your-Project-in-One-Command) · [02 Build once, seen three ways](02-Build-Once-Seen-Three-Ways)  
