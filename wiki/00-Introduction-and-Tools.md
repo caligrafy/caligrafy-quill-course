@@ -27,7 +27,7 @@ JavaScript and Vue through a client it generates, to iOS and Android apps, to a 
 Claude Code, Caligrafy Cloud and caligrafy.com are ways to build with the framework, to host what you build and to sell
 it. They are not the framework itself.
 
-The course uses the release **Caligrafy Quill 2.40.2**, and every output on these pages was produced with it.
+The course uses the release **Caligrafy Quill 2.40.3**, and every output on these pages was produced with it.
 
 ### Build once, experience everywhere
 
