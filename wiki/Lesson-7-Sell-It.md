@@ -88,10 +88,9 @@ You never get a trial of your own app, as long as Caligrafy knows it is you. Sig
 that owns the app. A sign-in lasts 7 days without a visit, so if **Try the app** asks you to sign in again, do it, and
 the app opens for you as its owner, not as a trial.
 
-When a trial ends while the app is open, a game in the middle of a round for example, the page does not simply stop.
-It goes to the app's page on caligrafy.com with its Buy panel open, so the person knows what happened and how to keep
-going. The pages of your app do this from Caligrafy Quill 2.40.2, so if your app uses an older release, run
-`/caligrafy-quill:update` in its folder and ship it again.
+The trial counts the pages people open. A page that is already open, a game in the middle of a round for example,
+keeps working until it is left, so a game never stops halfway. The next page opened after the trial goes to the app's
+page on caligrafy.com with its Buy panel open, so the person knows what happened and how to keep going.
 
 ## 4. Earn
 
