@@ -12,8 +12,9 @@ git clone https://github.com/caligrafy/caligrafy-quill.git bookshelf
 cd bookshelf
 claude
 ```
-Answer *Yes* to trusting the folder. Then give Claude your description from [Lesson 2](Lesson-2-Describe-It), with
-your name in the app's name:
+Answer *Yes* to trusting the folder. If Claude says that the folder got its own plugin source name and asks you to
+restart `claude`, type `/exit` and start `claude` again, as in [Lesson 1](Lesson-1-Your-First-App). Then give Claude
+your description from [Lesson 2](Lesson-2-Describe-It), with your name in the app's name:
 ```text
 /caligrafy-quill:idea bookshelf-<you>: <your description>
 ```

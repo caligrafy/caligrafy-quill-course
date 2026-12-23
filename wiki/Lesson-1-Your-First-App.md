@@ -15,7 +15,11 @@ cd quotes
 claude
 ```
 Answer *Yes* when Claude Code asks whether you trust the folder, and *Yes* if it asks to enable the
-`caligrafy-quill` plugin. Then describe the app in one sentence. Replace `<you>` with your name or initials, so that
+`caligrafy-quill` plugin. When PHP is installed on your computer, the plugin then gives the folder its own plugin source
+name, `caligrafy-quotes-` followed by 4 letters, so that this copy never takes the place of another Caligrafy project.
+Claude tells you so in one line that asks you to restart `claude` in this folder. Do it: type `/exit`, then start
+`claude` again. Without PHP you see nothing, and the folder gets its name when Claude sets the project up.
+Then describe the app in one sentence. Replace `<you>` with your name or initials, so that
 the address is yours:
 ```text
 /caligrafy-quill:idea quotes-<you>: a list of quotes I like, each with who said it and a tag.
