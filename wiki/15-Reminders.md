@@ -417,8 +417,9 @@ block additional_scripts
             // web push on this device: the browser asks its permission, only after a click
             (function () {
                 var button = document.getElementById('reminders-on'), status = document.getElementById('reminders-status');
+                // on iPhone and iPad, Notify.enable() shows the steps to the Home Screen itself: nothing to add for install-needed
                 var say = { on: 'Reminders are on, on this device.', denied: 'Notifications are blocked in the settings of this browser.',
-                    'install-needed': 'On iPhone and iPad, add Bookshelf to the Home Screen first.', unsupported: 'This browser has no notifications.' };
+                    unsupported: 'This browser has no notifications.' };
                 Notify.status().then(function (now) { if (now === 'on') { button.hidden = true; status.textContent = say.on; } });
                 button.addEventListener('click', function () {
                     Notify.enable().then(function (now) {
@@ -513,7 +514,7 @@ stay in `.env`, never in git.
 > | `schedule list` prints the problems of `schedule.php` | A typo in a field, or both `every` and `cron` | One of them per job, with the names of step 2 |
 > | `Push notifications are not set up on this app (php caligrafer.php notify keys)` under the button | Step 3 was skipped | Run `notify keys` |
 > | `Notifications are blocked in the settings of this browser.` | Notifications were refused once | Allow them in the site settings of the browser |
-> | `On iPhone and iPad, add Bookshelf to the Home Screen first.` | iOS sends push only to installed apps | Install it (lesson 10), open it from its icon |
+> | A box **Alerts on an iPhone** with three steps | iOS sends push only to apps on the Home Screen | Follow the steps (lesson 10 made Bookshelf installable), open it from its icon and click the button again |
 > | `"notified": 0` | No device turned push on, and no confirmed email | Click the button first (step 5) |
 > | The Reminders band is missing | You are signed in as a reader (level 0) | Sign in as an administrator |
 > | The job stays `pending` | No worker runs | `queue work --once`, or start the scheduler (step 6) |

@@ -444,8 +444,9 @@ block additional_scripts
             // web push on this device: the browser asks its permission, only after a click
             (function () {
                 var button = document.getElementById('reminders-on'), status = document.getElementById('reminders-status');
+                // on iPhone and iPad, Notify.enable() shows the steps to the Home Screen itself: nothing to add for install-needed
                 var say = { on: 'Reminders are on, on this device.', denied: 'Notifications are blocked in the settings of this browser.',
-                    'install-needed': 'On iPhone and iPad, add Bookshelf to the Home Screen first.', unsupported: 'This browser has no notifications.' };
+                    unsupported: 'This browser has no notifications.' };
                 Notify.status().then(function (now) { if (now === 'on') { button.hidden = true; status.textContent = say.on; } });
                 button.addEventListener('click', function () {
                     Notify.enable().then(function (now) {
